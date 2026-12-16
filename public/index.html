@@ -1,0 +1,2675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NCN ID Card Management System</title>
+  <link rel="icon" href="data:," />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --ncn-blue: #0088CE;
+      --ncn-blue-dark: #005B8F;
+      --ncn-magenta: #9E0B68;
+      --bg-app: #F1F5F9;
+      --surface: #FFFFFF;
+      --border: #CBD5E1;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    header {
+      background: linear-gradient(135deg, #005B8F 0%, #0088CE 60%, #9E0B68 100%);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    .brand-bar h1 { font-size: 1.15rem; font-weight: 800; letter-spacing: 0.3px; }
+    .brand-bar p { font-size: 0.78rem; opacity: 0.92; }
+    .status-pill {
+      background: rgba(255,255,255,0.18);
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; display: inline-block; }
+
+    .nav-tabs {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 13px 16px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+    .nav-btn:hover { color: var(--ncn-blue); }
+    .nav-btn.active {
+      color: var(--ncn-magenta);
+      border-bottom-color: var(--ncn-magenta);
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 20px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
+    }
+    .panel-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--ncn-blue-dark);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #E2E8F0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+
+    .role-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #F8FAFC;
+      padding: 5px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .role-btn {
+      padding: 9px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      background: transparent;
+      color: var(--text-muted);
+    }
+    .role-btn.active-student { background: var(--ncn-magenta); color: #fff; }
+    .role-btn.active-staff { background: var(--ncn-blue); color: #fff; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    input[type="text"], input[type="url"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--ncn-blue);
+      box-shadow: 0 0 0 3px rgba(0, 136, 206, 0.15);
+    }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary { background: var(--ncn-blue); color: #fff; }
+    .btn-magenta { background: var(--ncn-magenta); color: #fff; }
+    .btn-success { background: #15803D; color: #fff; }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text-main); }
+    .btn-danger { background: #DC2626; color: #fff; }
+    .btn-sm { padding: 5px 9px; font-size: 0.76rem; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+    .photo-box {
+      border: 1px dashed #94A3B8;
+      background: #F8FAFC;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .webcam-wrap { display: none; flex-direction: column; gap: 8px; align-items: center; }
+    .webcam-wrap.active { display: flex; }
+    video#webcamVideo { width: 220px; height: 240px; object-fit: cover; border-radius: 8px; border: 2px solid var(--ncn-blue); background: #000; }
+
+    .preview-sticky { position: sticky; top: 16px; }
+    .card-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #E2E8F0;
+      padding: 18px;
+      border-radius: 10px;
+      border: 1px solid #CBD5E1;
+    }
+    canvas#idCardCanvas {
+      width: 319px;
+      height: 506px;
+      border-radius: 12px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      background: #fff;
+    }
+    .code-badge-info {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #fff;
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      text-align: center;
+      word-break: break-all;
+    }
+
+    .gform-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .gform-frame-box {
+      width: 100%;
+      height: 500px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gform-frame-box iframe { width: 100%; height: 100%; border: none; }
+    .gform-placeholder { text-align: center; padding: 32px; max-width: 440px; color: var(--text-muted); }
+
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid #E2E8F0; text-align: left; }
+    th { background: #F8FAFC; font-weight: 800; color: var(--text-muted); text-transform: uppercase; font-size: 0.73rem; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; text-transform: uppercase; }
+    .badge-student { background: #FCE7F3; color: var(--ncn-magenta); }
+    .badge-staff { background: #E0F2FE; color: var(--ncn-blue-dark); }
+
+    .slider-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .slider-item { background: #F8FAFC; padding: 8px 10px; border-radius: 6px; border: 1px solid #E2E8F0; }
+    .slider-item label { display: flex; justify-content: space-between; margin-bottom: 4px; }
+    input[type="range"] { width: 100%; }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0F172A;
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 9999;
+    }
+    #toast.show { opacity: 1; }
+
+    /* Clean, standard workspace layout */
+    header {
+      background: #fff;
+      color: var(--text-main);
+      border-bottom: 1px solid var(--border);
+      padding: 12px max(20px, calc((100vw - 1280px) / 2));
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .brand-bar { display: flex; align-items: center; gap: 12px; }
+    .brand-bar img { width: 48px; height: 48px; object-fit: contain; }
+    .brand-bar h1 { font-size: 1rem; color: var(--text-main); letter-spacing: 0; }
+    .brand-bar p { color: var(--text-muted); opacity: 1; }
+    .status-pill { background: #F8FAFC; border-color: var(--border); color: var(--text-muted); }
+    .dot { background: #16A34A; }
+    .nav-tabs {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 0 max(12px, calc((100vw - 1280px) / 2));
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .nav-btn { border-bottom-width: 2px; padding: 12px 14px; }
+    .nav-btn.active { color: var(--ncn-blue-dark); border-bottom-color: var(--ncn-blue); }
+    .container { max-width: 1280px; margin: 22px auto; padding: 0 20px 32px; }
+    .container:not([data-active-tab="tab-register"]) { grid-template-columns: minmax(0, 1fr); }
+    .container:not([data-active-tab="tab-register"]) .preview-sticky { display: none; }
+    .panel { border-radius: 10px; padding: 22px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+    .btn { transition: filter 0.15s ease, transform 0.15s ease; }
+    .btn:hover { filter: brightness(0.96); transform: translateY(-1px); }
+    .gform-frame-box { height: 420px; }
+    .auth-gate { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; padding: 20px; background: linear-gradient(145deg, #EAF5FB, #F8FAFC 55%, #FCE7F3); }
+    .auth-gate[hidden] { display: none; }
+    .auth-card { width: min(100%, 440px); background: #fff; border: 1px solid #CBD5E1; border-radius: 16px; padding: 28px; box-shadow: 0 18px 55px rgba(15,23,42,.18); }
+    .auth-card img { display: block; width: 72px; height: 72px; object-fit: contain; margin: 0 auto 12px; }
+    .auth-card h2 { text-align: center; font-size: 1.15rem; margin-bottom: 6px; }
+    .auth-card p { text-align: center; color: #64748B; font-size: .88rem; margin-bottom: 18px; }
+    .auth-card .btn { width: 100%; justify-content: center; margin-top: 12px; }
+    .auth-error { min-height: 1.2em; margin-top: 12px; color: #991B1B; font-size: .84rem; }
+    .account-tools { display:flex; align-items:center; gap:8px; margin-left:auto; }
+    .account-tools[hidden] { display:none; }
+    .account-label { font-size:.78rem; color:#475569; font-weight:700; }
+    .sync-status { margin-top: 12px; padding: 11px 13px; border-radius: 8px; background: #EFF6FF; color: #1E3A8A; font-size: 0.84rem; }
+    .sync-status.error { background: #FEF2F2; color: #991B1B; }
+    .sync-status.success { background: #F0FDF4; color: #166534; }
+    details.simple-details { margin-top: 14px; border-top: 1px solid #E2E8F0; padding-top: 12px; }
+    details.simple-details > summary { cursor: pointer; font-size: 0.86rem; font-weight: 700; color: var(--ncn-blue-dark); }
+    @media (max-width: 650px) {
+      header { padding: 10px 14px; }
+      .nav-tabs { overflow-x: auto; flex-wrap: nowrap; padding: 0 8px; }
+      .nav-btn { white-space: nowrap; padding: 11px 10px; }
+      .container { margin-top: 14px; padding: 0 12px 24px; }
+      .panel { padding: 16px; }
+      .gform-bar > * { min-width: 100% !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <img src="/nana-logo.png" alt="Nana College logo" />
+    <h2>Nana College ID System</h2>
+    <p id="authDescription">Sign in to access student and staff card records.</p>
+    <form id="firstAdminForm" hidden onsubmit="submitAuthForm(event, '/api/auth/setup')">
+      <div class="form-group"><label for="setupUsername">Administrator username</label><input id="setupUsername" autocomplete="username" required minlength="3" maxlength="40" /></div>
+      <div class="form-group"><label for="setupPassword">Administrator password</label><input id="setupPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="200" /></div>
+      <small style="color:#64748B;">Use at least 12 characters. This account can create and manage staff accounts.</small>
+      <button type="submit" class="btn btn-primary">Create Administrator</button>
+    </form>
+    <form id="loginForm" hidden onsubmit="submitAuthForm(event, '/api/auth/login')">
+      <div class="form-group"><label for="loginUsername">Username</label><input id="loginUsername" autocomplete="username" required /></div>
+      <div class="form-group"><label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required /></div>
+      <button type="submit" class="btn btn-primary">Sign In</button>
+    </form>
+    <div id="authError" class="auth-error" role="alert"></div>
+  </div>
+</div>
+
+<header>
+  <div class="brand-bar">
+    <img src="/nana-logo.png" alt="Nana College logo" />
+    <div>
+      <h1>NANA COLLEGE OF NURSING AND HEALTH SCIENCES</h1>
+      <p>Anyigba – Otakuhi Okpo, Kogi State · ID Card System</p>
+    </div>
+  </div>
+  <div class="status-pill" id="serverStatus">
+    <span class="dot"></span>
+    <span id="statusText">Checking server…</span>
+  </div>
+  <div class="account-tools" id="accountTools" hidden>
+    <span class="account-label" id="accountLabel"></span>
+    <button type="button" class="btn btn-outline btn-sm" onclick="logoutUser()">Sign Out</button>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <button type="button" class="nav-btn active" id="navRegister" data-editor-only="true" onclick="switchTab('tab-register', this)">Register</button>
+  <button type="button" class="nav-btn" id="navDirectory" onclick="switchTab('tab-directory', this)">Records &amp; Printing</button>
+  <button type="button" class="nav-btn" id="navSync" data-editor-only="true" onclick="switchTab('tab-gform', this)">Google Sheets Sync</button>
+  <button type="button" class="nav-btn" id="navTemplate" data-admin-only="true" onclick="switchTab('tab-template', this)">Card Design</button>
+  <button type="button" class="nav-btn" id="navAdmin" data-admin-only="true" onclick="switchTab('tab-admin', this)">Users &amp; Audit</button>
+  <button type="button" class="nav-btn" id="navAccount" onclick="switchTab('tab-account', this)">My Account</button>
+</nav>
+
+<div class="container" data-active-tab="tab-register">
+  <div>
+    <section id="tab-register" class="panel tab-section active">
+      <div class="panel-title">
+        <span>Register Staff or Student</span>
+        <span style="font-size:0.75rem; color:#64748B;">Auto-generates a QR code for both Student and Staff cards</span>
+      </div>
+
+      <div class="role-switch">
+        <button type="button" id="btnRoleStudent" class="role-btn active-student" onclick="setRole('student')">
+          STUDENT ID (Auto QR Code)
+        </button>
+        <button type="button" id="btnRoleStaff" class="role-btn" onclick="setRole('staff')">
+          STAFF ID (Auto QR Code)
+        </button>
+      </div>
+
+      <form id="regForm" onsubmit="handleRegister(event)">
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Full Name (Surname First)</label>
+            <input type="text" id="fullName" placeholder="e.g. WILLIAMS EKWOJO ICHIGBOJA" required oninput="renderLivePreview()" />
+          </div>
+
+          <div class="form-group">
+            <label id="lblIdNumber">Matric Number</label>
+            <input type="text" id="idNumber" placeholder="e.g. NCN/N/S/23/001" required oninput="renderLivePreview()" />
+          </div>
+
+          <div class="form-group">
+            <label id="lblLevelOrDesig">Level of Entry</label>
+            <input type="text" id="levelOrDesignation" placeholder="e.g. 100 LEVEL" required oninput="renderLivePreview()" />
+          </div>
+
+          <div class="form-group" id="grpDepartment">
+            <label>Department / Programme</label>
+            <input type="text" id="department" value="GENERAL NURSING" required oninput="renderLivePreview()" />
+          </div>
+
+          <div class="form-group" id="grpAccommodation">
+            <label>Accommodation Type</label>
+            <input type="text" id="accommodationType" placeholder="e.g. ON-CAMPUS or OFF-CAMPUS" required oninput="renderLivePreview()" />
+          </div>
+
+          <div class="form-group" id="grpValidUntil">
+            <label>Expected Graduation Date</label>
+            <input type="text" id="validUntil" placeholder="e.g. 15 Jun, 2029" required oninput="renderLivePreview()" />
+            <small style="color:var(--text-muted);">Student card expiry is set to December of the graduation year.</small>
+          </div>
+
+          <div class="form-group" id="grpIssueDate" style="display:none;">
+            <label>Production Date</label>
+            <input type="date" id="issueDate" oninput="renderLivePreview()" />
+            <small style="color:var(--text-muted);">Staff card expiry is calculated as four years from this date.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="cardStatus">Card Status</label>
+            <select id="cardStatus">
+              <option value="active">Active</option>
+              <option value="suspended">Suspended</option>
+              <option value="lost">Lost</option>
+              <option value="replaced">Replaced</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label>Passport Photograph (Upload File or Live Webcam)</label>
+            <div class="photo-box">
+              <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+                <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoUpload(event)" style="max-width:250px;" />
+                <button type="button" class="btn btn-outline btn-sm" onclick="startWebcam()">Use Webcam</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="clearPhoto()">Clear Photo</button>
+              </div>
+              <div class="webcam-wrap" id="webcamWrap">
+                <video id="webcamVideo" autoplay playsinline></video>
+                <div style="display:flex; gap:8px;">
+                  <button type="button" class="btn btn-primary btn-sm" onclick="captureWebcam()">Capture Passport</button>
+                  <button type="button" class="btn btn-outline btn-sm" onclick="stopWebcam()">Close Camera</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-magenta" id="btnSubmitReg">
+            Complete Registration &amp; Generate ID Card
+          </button>
+          <button type="button" class="btn btn-outline" id="btnCancelEdit" onclick="cancelEditRecord()" style="display:none;">Cancel Edit</button>
+          <button type="button" class="btn btn-outline" onclick="resetForm()">Clear Form</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="tab-gform" class="panel tab-section">
+      <div class="panel-title">
+        <span>Sync records from Google Sheets</span>
+        <span style="font-size:0.75rem; color:#64748B;">Names, details, and passport photos</span>
+      </div>
+
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">
+        Connect the spreadsheet linked to your Google Form. Sign in with an account that can open both the response sheet and its uploaded passport photos.
+      </p>
+
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="googleSheetUrlInput">Responses spreadsheet link</label>
+          <input type="url" id="googleSheetUrlInput" placeholder="Paste the Google Sheets link" />
+        </div>
+        <div class="form-group">
+          <label for="sheetRoleMode">Card type</label>
+          <select id="sheetRoleMode" aria-label="ID card type to synchronize">
+            <option value="auto">Use Role column in sheet</option>
+            <option value="student">Student ID cards</option>
+            <option value="staff">Staff ID cards</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label for="googleOAuthClientId">Google OAuth Client ID</label>
+          <input type="text" id="googleOAuthClientId" placeholder="Paste the ID ending in .apps.googleusercontent.com" autocomplete="off" />
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:12px;">
+        <button type="button" class="btn btn-primary" onclick="syncGoogleSheet()">Sign in &amp; Sync</button>
+      </div>
+      <div id="sheetSyncStatus" class="sync-status" role="status" aria-live="polite">Not connected. Complete the one-time Google setup below, then sync your sheet.</div>
+
+      <details class="simple-details">
+        <summary>One-time Google setup (required)</summary>
+        <ol style="margin:10px 0 0 22px; color:var(--text-muted); font-size:0.84rem;">
+          <li>Create a Google Cloud project and enable Google Sheets API and Google Drive API.</li>
+          <li>Create a Web application OAuth Client ID. Add <code>http://localhost:3000</code> as an Authorized JavaScript origin.</li>
+          <li>If Google consent is in Testing, add your account as a test user. Paste the Client ID above.</li>
+        </ol>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">Required sheet headings: Full Name and Matric Number or Staff ID. Student rows should include Expected Graduation Date; the card expiry will be December of that year. Role, Level / Designation, Department, and Passport Photo are also recognized. Google grants read-only Sheets and Drive access; this app downloads only photos linked in the selected sheet.</p>
+      </details>
+
+      <details class="simple-details">
+        <summary>Open the Google Form</summary>
+        <div class="gform-bar" style="margin-top:10px;">
+          <input type="url" id="googleFormUrlInput" placeholder="Paste the Google Form link" style="flex:1; min-width:240px;" />
+          <button type="button" class="btn btn-outline" onclick="saveAndLoadGoogleForm()">Load Form</button>
+          <button type="button" class="btn btn-outline" onclick="openGoogleFormNewTab()">Open in New Tab</button>
+        </div>
+        <div class="gform-frame-box" id="gformContainer">
+          <div class="gform-placeholder">Paste your Google Form link above and select <strong>Load Form</strong>.</div>
+        </div>
+      </details>
+
+      <details class="simple-details">
+        <summary>Import a CSV manually</summary>
+        <label for="csvFileInput" style="display:block; margin:10px 0 6px;">Google Sheets response CSV</label>
+        <div class="btn-row" style="margin-top:0;">
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" onchange="importCsvFile(event)" />
+        </div>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:6px;">A CSV includes photo links or filenames, not the image files themselves. Download the passport images from Google Drive first, then select them below to attach exact filename matches.</p>
+        <label for="passportFilesInput" style="display:block; margin:10px 0 6px;">Passport image files</label>
+        <input type="file" id="passportFilesInput" accept="image/*" multiple onchange="attachPassportFiles(event)" />
+        <div id="passportMatchStatus" class="sync-status" role="status" aria-live="polite">Import the CSV first, then add the downloaded image files.</div>
+        <details class="simple-details">
+          <summary>Paste rows manually</summary>
+        <textarea id="bulkPasteBox" rows="4" placeholder="Role, Full Name, Matric/Staff ID, Level/Designation, Department, Expected Graduation Date, Accommodation Type"></textarea>
+        <div class="btn-row">
+          <button type="button" class="btn btn-outline btn-sm" onclick="importBulkText()">Import pasted rows</button>
+        </div>
+        </details>
+      </details>
+    </section>
+
+    <section id="tab-template" class="panel tab-section">
+      <div class="panel-title">
+        <span>Upload Custom Sample ID Card &amp; Alignment</span>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">
+        Uses the built-in <strong>Nana College Student &amp; Staff ID Card</strong> templates by default, or upload your own blank JPG/PNG sample card and adjust photo positioning.
+      </p>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Upload Custom Student Sample (JPG/PNG)</label>
+          <input type="file" accept="image/*" onchange="uploadSampleTemplate(event, 'student')" />
+          <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="resetSampleTemplate('student')">Use Built-In Student Design</button>
+        </div>
+        <div class="form-group">
+          <label>Upload Custom Staff Sample (JPG/PNG)</label>
+          <input type="file" accept="image/*" onchange="uploadSampleTemplate(event, 'staff')" />
+          <button type="button" class="btn btn-outline btn-sm" style="margin-top:6px;" onclick="resetSampleTemplate('staff')">Use Built-In Staff Design</button>
+        </div>
+      </div>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid #E2E8F0;">
+        <label>Fine-Tune Photo Frame Position (Active Role: <span id="activeRoleLabel">STUDENT</span>)</label>
+        <div class="slider-grid">
+          <div class="slider-item">
+            <label>Photo Top (%) <span id="valPhotoTop">29%</span></label>
+            <input type="range" id="rngPhotoTop" min="10" max="60" value="29" oninput="updateLayoutSlider()" />
+          </div>
+          <div class="slider-item">
+            <label>Photo Left (%) <span id="valPhotoLeft">34%</span></label>
+            <input type="range" id="rngPhotoLeft" min="10" max="60" value="34" oninput="updateLayoutSlider()" />
+          </div>
+          <div class="slider-item">
+            <label>Photo Width (%) <span id="valPhotoWidth">32%</span></label>
+            <input type="range" id="rngPhotoWidth" min="15" max="55" value="32" oninput="updateLayoutSlider()" />
+          </div>
+          <div class="slider-item">
+            <label>Photo Height (%) <span id="valPhotoHeight">24%</span></label>
+            <input type="range" id="rngPhotoHeight" min="15" max="45" value="24" oninput="updateLayoutSlider()" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" onclick="persistDB()">Save Layout Settings</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-account" class="panel tab-section">
+      <div class="panel-title"><span>My Account</span></div>
+      <p style="font-size:.84rem;color:#64748B;margin-bottom:14px;">Change your sign-in password. Use at least 12 characters.</p>
+      <form id="changePasswordForm" onsubmit="changeOwnPassword(event)">
+        <div class="form-grid">
+          <div class="form-group"><label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password" required /></div>
+          <div class="form-group"><label for="newPassword">New password</label><input id="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="200" /></div>
+          <div class="form-group"><label for="confirmPassword">Confirm new password</label><input id="confirmPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="200" /></div>
+        </div>
+        <div class="btn-row"><button type="submit" class="btn btn-primary">Change Password</button></div>
+      </form>
+    </section>
+
+    <section id="tab-admin" class="panel tab-section">
+      <div class="panel-title"><span>User accounts and system history</span></div>
+      <p style="font-size:.84rem;color:#64748B;margin-bottom:14px;">Create named accounts for office staff. Read-only users can search and print but cannot change records.</p>
+      <form id="createUserForm" onsubmit="createUserAccount(event)">
+        <div class="form-grid">
+          <div class="form-group"><label for="newUsername">Username</label><input id="newUsername" required minlength="3" maxlength="40" autocomplete="off" /></div>
+          <div class="form-group"><label for="newUserPassword">Temporary password</label><input id="newUserPassword" type="password" required minlength="12" maxlength="200" autocomplete="new-password" /></div>
+          <div class="form-group"><label for="newUserRole">Access role</label><select id="newUserRole"><option value="registrar">Registrar</option><option value="viewer">Read-only</option><option value="admin">Administrator</option></select></div>
+        </div>
+        <div class="btn-row"><button type="submit" class="btn btn-primary">Create Staff Account</button></div>
+      </form>
+      <h3 style="margin:22px 0 8px;">Accounts</h3>
+      <div class="table-wrap"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last Sign In</th><th>Action</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+      <div class="btn-row" style="margin-top:20px;">
+        <button type="button" class="btn btn-outline" onclick="createDatabaseBackup()">Create Database Backup</button>
+        <button type="button" class="btn btn-outline" onclick="loadAdminPanel()">Refresh Accounts &amp; History</button>
+      </div>
+      <div id="backupList" style="margin-top:10px;font-size:.84rem;color:#475569;"></div>
+      <h3 style="margin:22px 0 8px;">Recent Activity</h3>
+      <div class="table-wrap"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Record / Details</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+    </section>
+
+    <section id="tab-directory" class="panel tab-section">
+      <div class="panel-title">
+        <span>Registered Staff &amp; Students (<span id="recordCount">0</span>)</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-success btn-sm" onclick="printBatchSheet()">Print Selected Cards</button>
+          <button type="button" class="btn btn-outline btn-sm" data-editor-only="true" onclick="exportRecordsCsv()">Export CSV</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <input type="text" id="searchInput" placeholder="Search by Name, Matric No., or Staff ID..." oninput="renderDirectory()" />
+        <select id="filterRole" onchange="renderDirectory()" style="max-width:150px;">
+          <option value="all">All Records</option>
+          <option value="student">Students Only</option>
+          <option value="staff">Staff Only</option>
+        </select>
+        <select id="filterCardStatus" onchange="renderDirectory()" style="max-width:160px;">
+          <option value="all">All Card Statuses</option>
+          <option value="active">Active</option>
+          <option value="expired">Expired</option>
+          <option value="suspended">Suspended</option>
+          <option value="lost">Lost</option>
+          <option value="replaced">Replaced</option>
+        </select>
+      </div>
+      <div class="btn-row" style="margin:0 0 10px;">
+        <select id="bulkStatusValue" aria-label="Set card status for selected records" style="max-width:170px;">
+          <option value="active">Set selected to Active</option>
+          <option value="suspended">Set selected to Suspended</option>
+          <option value="lost">Set selected to Lost</option>
+          <option value="replaced">Set selected to Replaced</option>
+        </select>
+        <button type="button" class="btn btn-outline btn-sm" data-editor-only="true" onclick="bulkUpdateCardStatus()">Apply to Selected</button>
+        <button type="button" class="btn btn-outline btn-sm" onclick="clearRecordSelection()">Clear Selection</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="selectVisibleRecords" aria-label="Select records on this page" onchange="selectVisibleRecords(this.checked)" /></th>
+              <th>Type</th>
+              <th>Full Name</th>
+              <th>ID / Matric</th>
+              <th>Role / Dept</th>
+              <th>Card Status</th>
+              <th>Auto Code</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="directoryBody"></tbody>
+        </table>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;">
+        <span id="directoryPageInfo" style="font-size:.84rem;color:#64748B;"></span>
+        <div class="btn-row" style="margin:0;">
+          <button type="button" class="btn btn-outline btn-sm" id="directoryPrev" onclick="changeDirectoryPage(-1)">Previous</button>
+          <button type="button" class="btn btn-outline btn-sm" id="directoryNext" onclick="changeDirectoryPage(1)">Next</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="preview-sticky">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Live ID Card Preview (300 DPI Ready)</span>
+        <span class="badge badge-student" id="previewBadge">STUDENT • QR CODE</span>
+      </div>
+
+      <div class="btn-row" style="justify-content:center; margin:10px 0 0;">
+        <button type="button" class="btn btn-primary btn-sm" id="btnCardFront" onclick="setCardSide('front')">Front Side</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btnCardBack" onclick="setCardSide('back')">Back Side</button>
+      </div>
+
+      <div class="card-stage">
+        <canvas id="idCardCanvas" width="638" height="1012"></canvas>
+        <div class="code-badge-info" id="codeMetaDisplay">
+          QR Payload: NCN-STUDENT | MATRIC NUMBER | FULL NAME
+        </div>
+      </div>
+
+      <div class="btn-row" style="justify-content:center;">
+        <button type="button" class="btn btn-primary" id="btnDownloadCard" onclick="downloadCurrentCardPNG()">
+          Download Front (PNG)
+        </button>
+        <button type="button" class="btn btn-outline" id="btnPrintCard" onclick="printSingleCard()">
+          Print Front
+        </button>
+        <button type="button" class="btn btn-outline" onclick="printBothCardSides()">Print Front + Back</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+  var appState = {
+    records: [],
+    revision: 0,
+    settings: {
+      googleFormUrl: "",
+      googleSheetUrl: "",
+      googleOAuthClientId: "",
+      sheetRoleMode: "auto",
+      studentTemplate: null,
+      staffTemplate: null,
+      studentLayout: { photoTop: 29, photoLeft: 34, photoWidth: 32, photoHeight: 24 },
+      staffLayout: { photoTop: 31, photoLeft: 32, photoWidth: 36, photoHeight: 27 }
+    }
+  };
+
+  var currentRole = 'student';
+  var activeCardSide = 'front';
+  var currentPhotoDataUrl = '';
+  var editingRecordId = null;
+  var currentUser = null;
+  var csrfToken = '';
+  var lastSyncedData = null;
+  var webcamStream = null;
+  var loadedCustomStudentImg = null;
+  var loadedCustomStaffImg = null;
+  var loadedNcnLogo = null;
+  var loadedCardBackTemplate = null;
+  var selectedRecordIds = new Set();
+  var recordPhotoCache = new Map();
+  var directoryPage = 0;
+  var directoryPageSize = 50;
+  var directoryFilterSignature = '';
+
+  function showToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(function() { t.classList.remove('show'); }, 3400);
+  }
+
+  function cloneJson(value) { return JSON.parse(JSON.stringify(value)); }
+
+  async function apiFetch(url, options) {
+    var opts = Object.assign({ credentials: 'same-origin' }, options || {});
+    opts.headers = Object.assign({}, opts.headers || {});
+    if (opts.method && opts.method.toUpperCase() !== 'GET' && opts.method.toUpperCase() !== 'HEAD' && csrfToken) opts.headers['X-CSRF-Token'] = csrfToken;
+    return fetch(url, opts);
+  }
+
+  function showAuthMode(mode, message) {
+    var setup = mode === 'setup';
+    document.getElementById('firstAdminForm').hidden = !setup;
+    document.getElementById('loginForm').hidden = setup;
+    document.getElementById('authDescription').textContent = setup
+      ? 'Create the first administrator account to secure this system.'
+      : 'Sign in with your named account to access card records.';
+    document.getElementById('authError').textContent = message || '';
+  }
+
+  async function beginAuthenticatedApp(authData) {
+    currentUser = authData.user;
+    csrfToken = authData.csrfToken;
+    currentRole = 'student';
+    activeCardSide = 'front';
+    currentPhotoDataUrl = '';
+    editingRecordId = null;
+    document.getElementById('authGate').hidden = true;
+    document.getElementById('accountTools').hidden = false;
+    document.getElementById('accountLabel').textContent = currentUser.username + ' · ' + currentUser.role.toUpperCase();
+    applyPermissions();
+    await initApp();
+  }
+
+  async function bootstrapAuth() {
+    document.getElementById('authGate').hidden = false;
+    document.getElementById('statusText').textContent = 'Checking sign-in…';
+    try {
+      var statusResponse = await fetch('/api/auth/status', { cache: 'no-store' });
+      if (!statusResponse.ok) throw new Error('The server did not respond. Start the ID system server and reload.');
+      var status = await statusResponse.json();
+      if (status.setupRequired) return showAuthMode('setup');
+      var sessionResponse = await fetch('/api/auth/session', { cache: 'no-store', credentials: 'same-origin' });
+      if (sessionResponse.ok) return beginAuthenticatedApp(await sessionResponse.json());
+      showAuthMode('login');
+    } catch (error) {
+      showAuthMode('login', error.message || 'Could not connect to the server.');
+    }
+  }
+
+  async function submitAuthForm(event, endpoint) {
+    event.preventDefault();
+    var setup = endpoint.indexOf('setup') !== -1;
+    var username = document.getElementById(setup ? 'setupUsername' : 'loginUsername').value.trim();
+    var password = document.getElementById(setup ? 'setupPassword' : 'loginPassword').value;
+    try {
+      var response = await fetch(endpoint, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: username, password: password }) });
+      var body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'Could not sign in.');
+      document.getElementById(setup ? 'firstAdminForm' : 'loginForm').reset();
+      await beginAuthenticatedApp(body);
+    } catch (error) {
+      document.getElementById('authError').textContent = error.message || 'Could not sign in.';
+    }
+  }
+
+  async function logoutUser() {
+    try { await apiFetch('/api/auth/logout', { method: 'POST' }); } catch (_) {}
+    currentUser = null;
+    csrfToken = '';
+    lastSyncedData = null;
+    recordPhotoCache.clear();
+    currentPhotoDataUrl = '';
+    appState.records = [];
+    document.getElementById('accountTools').hidden = true;
+    document.getElementById('authGate').hidden = false;
+    showAuthMode('login', 'You have signed out.');
+  }
+
+  function applyPermissions() {
+    var role = currentUser ? currentUser.role : 'viewer';
+    document.querySelectorAll('[data-admin-only="true"]').forEach(function(el) { el.style.display = role === 'admin' ? '' : 'none'; });
+    document.querySelectorAll('[data-editor-only="true"]').forEach(function(el) { el.style.display = role === 'admin' || role === 'registrar' ? '' : 'none'; });
+    document.getElementById('regForm').style.display = role === 'viewer' ? 'none' : '';
+    document.querySelector('.role-switch').style.display = role === 'viewer' ? 'none' : '';
+    if (role === 'admin') loadAdminPanel();
+    if (role === 'viewer') switchTab('tab-directory', document.getElementById('navDirectory'));
+  }
+
+  async function createUserAccount(event) {
+    event.preventDefault();
+    var data = { username: document.getElementById('newUsername').value.trim(), password: document.getElementById('newUserPassword').value, role: document.getElementById('newUserRole').value };
+    var response = await apiFetch('/api/users', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    var result = await response.json();
+    if (!response.ok) { showToast(result.error || 'Could not create this account.'); return; }
+    document.getElementById('createUserForm').reset();
+    showToast('Staff account created. Share its temporary password securely.');
+    loadAdminPanel();
+  }
+
+  async function changeUserActive(userId, active) {
+    var response = await apiFetch('/api/users/' + encodeURIComponent(userId), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: active }) });
+    var result = await response.json();
+    if (!response.ok) { showToast(result.error || 'Could not update this account.'); return; }
+    showToast(active ? 'Account activated.' : 'Account deactivated.');
+    loadAdminPanel();
+  }
+
+  async function resetUserPassword(userId) {
+    var password = window.prompt('Enter a temporary password with at least 12 characters. The user should change it after signing in.');
+    if (!password) return;
+    var response = await apiFetch('/api/users/' + encodeURIComponent(userId), { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: password }) });
+    var result = await response.json();
+    if (!response.ok) { showToast(result.error || 'Could not reset this password.'); return; }
+    showToast('Temporary password set. Share it with the user securely.');
+    loadAdminPanel();
+  }
+
+  async function changeOwnPassword(event) {
+    event.preventDefault();
+    var newPassword = document.getElementById('newPassword').value;
+    if (newPassword !== document.getElementById('confirmPassword').value) { showToast('The new passwords do not match.'); return; }
+    var response = await apiFetch('/api/auth/password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentPassword: document.getElementById('currentPassword').value, newPassword: newPassword }) });
+    var result = await response.json();
+    if (!response.ok) { showToast(result.error || 'Could not change password.'); return; }
+    document.getElementById('changePasswordForm').reset();
+    showToast('Your password has been changed.');
+  }
+
+  async function createDatabaseBackup() {
+    var response = await apiFetch('/api/admin/backup', { method: 'POST' });
+    var result = await response.json();
+    if (!response.ok) { showToast(result.error || 'Backup failed.'); return; }
+    showToast('Database backup created: ' + result.filename);
+    loadAdminPanel();
+  }
+
+  async function restoreDatabaseBackup(filename) {
+    if (!window.confirm('This replaces the current records and card settings. A backup of the current database will be created first. Continue?')) return;
+    var response = await apiFetch('/api/admin/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: filename }) });
+    var result = await response.json();
+    if (!response.ok) { showToast(result.error || 'Could not restore this backup.'); return; }
+    window.alert('Backup restored. The app will reload with the restored records.');
+    window.location.reload();
+  }
+
+  async function loadAdminPanel() {
+    if (!currentUser || currentUser.role !== 'admin') return;
+    try {
+      var responses = await Promise.all([apiFetch('/api/users'), apiFetch('/api/audit?limit=100'), apiFetch('/api/admin/backups')]);
+      var data = await Promise.all(responses.map(function(response) { return response.json(); }));
+      if (responses.some(function(response) { return !response.ok; })) return;
+      document.getElementById('usersBody').innerHTML = data[0].users.map(function(user) {
+        var action = user.id === currentUser.id ? 'Current account' : '<button class="btn btn-outline btn-sm" onclick="resetUserPassword(\'' + escapeHtml(user.id) + '\')">Reset password</button> <button class="btn btn-outline btn-sm" onclick="changeUserActive(\'' + escapeHtml(user.id) + '\',' + (!user.active) + ')">' + (user.active ? 'Disable' : 'Enable') + '</button>';
+        return '<tr><td>' + escapeHtml(user.username) + '</td><td>' + escapeHtml(user.role) + '</td><td>' + (user.active ? 'Active' : 'Disabled') + '</td><td>' + escapeHtml(user.last_login || 'Never') + '</td><td>' + action + '</td></tr>';
+      }).join('');
+      document.getElementById('auditBody').innerHTML = data[1].events.map(function(item) {
+        var details = item.details || {};
+        return '<tr><td>' + escapeHtml(item.created_at) + '</td><td>' + escapeHtml(item.username) + '</td><td>' + escapeHtml(item.action) + '</td><td>' + escapeHtml(details.fullName || details.username || item.entity_id || '') + '</td></tr>';
+      }).join('');
+      document.getElementById('backupList').innerHTML = '<strong>Backups:</strong> ' + (data[2].backups.length ? data[2].backups.map(function(item) { return '<div style="display:flex;gap:8px;align-items:center;margin-top:6px;"><a href="/api/admin/backups/' + encodeURIComponent(item.name) + '" download>' + escapeHtml(item.name) + '</a><span>(' + Math.ceil(item.size / 1024) + ' KB)</span><button class="btn btn-outline btn-sm" onclick="restoreDatabaseBackup(\'' + escapeHtml(item.name) + '\')">Restore</button></div>'; }).join('') : 'No backups created yet.');
+    } catch (_) { showToast('Could not load account and audit information.'); }
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    var radius = typeof r === 'number' ? { tl: r, tr: r, br: r, bl: r } : Object.assign({ tl: 0, tr: 0, br: 0, bl: 0 }, r);
+    ctx.beginPath();
+    ctx.moveTo(x + radius.tl, y);
+    ctx.lineTo(x + w - radius.tr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius.tr);
+    ctx.lineTo(x + w, y + h - radius.br);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius.br, y + h);
+    ctx.lineTo(x + radius.bl, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius.bl);
+    ctx.lineTo(x, y + radius.tl);
+    ctx.quadraticCurveTo(x, y, x + radius.tl, y);
+    ctx.closePath();
+  }
+
+  async function initApp() {
+    try {
+      var res = await apiFetch('/api/data', { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status === 401 ? 'Your session expired. Sign in again.' : 'Could not load records from the server.');
+      var data = await res.json();
+      if (!data || !Array.isArray(data.records)) throw new Error('The server returned invalid record data.');
+      appState = Object.assign({}, appState, data);
+      appState.settings = Object.assign({}, {
+        googleFormUrl: '', googleSheetUrl: '', googleOAuthClientId: '', sheetRoleMode: 'auto',
+        studentTemplate: null, staffTemplate: null,
+        studentLayout: { photoTop: 29, photoLeft: 34, photoWidth: 32, photoHeight: 24 },
+        staffLayout: { photoTop: 31, photoLeft: 32, photoWidth: 36, photoHeight: 27 }
+      }, data.settings || {});
+      lastSyncedData = cloneJson(appState);
+      document.getElementById('statusText').textContent = 'Secure shared database connected';
+    } catch (error) {
+      document.getElementById('authGate').hidden = false;
+      document.getElementById('accountTools').hidden = true;
+      currentUser = null;
+      csrfToken = '';
+      showAuthMode('login', error.message || 'Could not load system records.');
+      return;
+    }
+
+    if (appState.settings.googleFormUrl) {
+      document.getElementById('googleFormUrlInput').value = appState.settings.googleFormUrl;
+      renderGoogleFormIframe(appState.settings.googleFormUrl);
+    }
+    if (appState.settings.googleSheetUrl) {
+      document.getElementById('googleSheetUrlInput').value = appState.settings.googleSheetUrl;
+    }
+    document.getElementById('googleOAuthClientId').value = appState.settings.googleOAuthClientId || '';
+    document.getElementById('sheetRoleMode').value = appState.settings.sheetRoleMode || 'auto';
+
+    var logoImg = new Image();
+    logoImg.onload = function() { loadedNcnLogo = logoImg; renderLivePreview(); };
+    logoImg.src = '/nana-logo.png';
+
+    var backTemplateImg = new Image();
+    backTemplateImg.onload = function() { loadedCardBackTemplate = backTemplateImg; renderLivePreview(); };
+    backTemplateImg.src = '/ncn-card-back.png';
+
+    if (appState.settings.studentTemplate) {
+      var sImg = new Image();
+      sImg.onload = function() { loadedCustomStudentImg = sImg; renderLivePreview(); };
+      sImg.src = appState.settings.studentTemplate;
+    }
+    if (appState.settings.staffTemplate) {
+      var fImg = new Image();
+      fImg.onload = function() { loadedCustomStaffImg = fImg; renderLivePreview(); };
+      fImg.src = appState.settings.staffTemplate;
+    }
+
+    document.getElementById('fullName').value = '';
+    document.getElementById('idNumber').value = '';
+    document.getElementById('levelOrDesignation').value = '';
+    document.getElementById('department').value = 'GENERAL NURSING';
+    document.getElementById('validUntil').value = '';
+    document.getElementById('issueDate').value = localDateString(new Date());
+    document.getElementById('accommodationType').value = '';
+
+    setRole('student');
+    syncSlidersToRole();
+    renderDirectory();
+    await renderLivePreview();
+  }
+
+  function sameJson(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  function mergeConcurrentChanges(base, local, latest) {
+    var baseRecords = new Map((base.records || []).map(function(record) { return [record.id, record]; }));
+    var localRecords = new Map((local.records || []).map(function(record) { return [record.id, record]; }));
+    var latestRecords = new Map((latest.records || []).map(function(record) { return [record.id, record]; }));
+    var mergedRecords = new Map(latestRecords);
+    var conflicts = [];
+    var ids = new Set(Array.from(baseRecords.keys()).concat(Array.from(localRecords.keys())));
+    ids.forEach(function(id) {
+      var before = baseRecords.get(id);
+      var mine = localRecords.get(id);
+      var theirs = latestRecords.get(id);
+      if (sameJson(mine, before)) return;
+      if (!sameJson(theirs, before) && !sameJson(theirs, mine)) { conflicts.push(id); return; }
+      if (mine === undefined) mergedRecords.delete(id);
+      else mergedRecords.set(id, mine);
+    });
+    var baseSettings = base.settings || {};
+    var localSettings = local.settings || {};
+    var latestSettings = latest.settings || {};
+    var mergedSettings = Object.assign({}, latestSettings);
+    var settingKeys = new Set(Object.keys(baseSettings).concat(Object.keys(localSettings)));
+    settingKeys.forEach(function(key) {
+      var before = baseSettings[key];
+      var mine = localSettings[key];
+      var theirs = latestSettings[key];
+      if (sameJson(mine, before)) return;
+      if (!sameJson(theirs, before) && !sameJson(theirs, mine)) { conflicts.push('setting:' + key); return; }
+      if (mine === undefined) delete mergedSettings[key];
+      else mergedSettings[key] = mine;
+    });
+    return { data: { records: Array.from(mergedRecords.values()), settings: mergedSettings, revision: latest.revision }, conflicts: conflicts };
+  }
+
+  async function persistDB() {
+    try {
+      var base = lastSyncedData || { records: [], settings: {}, revision: 0 };
+      for (var attempt = 0; attempt < 2; attempt++) {
+        var payload = cloneJson(appState);
+        var photoChanges = [];
+        payload.records.forEach(function(record) {
+          if (Object.prototype.hasOwnProperty.call(record, 'photo')) {
+            photoChanges.push({ id: record.id, photo: String(record.photo || '') });
+            delete record.photo;
+          }
+        });
+        payload.revision = Number(appState.revision) || 0;
+        var res = await apiFetch('/api/data', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+        if (res.ok) {
+          var saved = await res.json();
+          appState.revision = saved.revision;
+          var groups = [];
+          var group = [];
+          var groupBytes = 0;
+          photoChanges.forEach(function(change) {
+            var size = change.photo.length;
+            if (group.length && (group.length >= 300 || groupBytes + size > 16 * 1024 * 1024)) {
+              groups.push(group);
+              group = [];
+              groupBytes = 0;
+            }
+            group.push(change);
+            groupBytes += size;
+          });
+          if (group.length) groups.push(group);
+          for (var photoGroupIndex = 0; photoGroupIndex < groups.length; photoGroupIndex++) {
+            var photoResponse = await apiFetch('/api/photos/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ photos: groups[photoGroupIndex], revision: appState.revision }) });
+            var photoResult = await photoResponse.json().catch(function() { return {}; });
+            if (!photoResponse.ok) {
+              showToast(photoResult.error || 'Record details were saved, but a passport photo batch failed. Refresh and review before retrying.');
+              return false;
+            }
+            appState.revision = Number(photoResult.revision) || appState.revision;
+          }
+          appState.records.forEach(function(record) {
+            if (Object.prototype.hasOwnProperty.call(record, 'photo')) {
+              recordPhotoCache.delete(record.id);
+              record.hasPhoto = Boolean(record.photo);
+              delete record.photo;
+            }
+          });
+          lastSyncedData = cloneJson(appState);
+          showToast('Saved to the shared database.');
+          return true;
+        }
+        var failure = await res.json();
+        if (res.status !== 409 || attempt > 0) {
+          showToast(failure.error || (res.status === 401 ? 'Your session expired. Sign in again.' : 'Could not save to the shared database.'));
+          if (res.status === 401) logoutUser();
+          return false;
+        }
+        var latestResponse = await apiFetch('/api/data', { cache: 'no-store' });
+        if (!latestResponse.ok) { showToast('Could not refresh changes from the shared database.'); return false; }
+        var latest = await latestResponse.json();
+        var merged = mergeConcurrentChanges(base, appState, latest);
+        appState = merged.data;
+        lastSyncedData = cloneJson(latest);
+        if (merged.conflicts.length) {
+          renderDirectory();
+          await renderLivePreview();
+          showToast('Another user edited the same item. Your version is kept here but not saved; review it and save again.');
+          return false;
+        }
+      }
+    } catch (error) { showToast('Could not reach the shared database. Your change was not saved.'); }
+    return false;
+  }
+
+  function switchTab(tabId, btn) {
+    document.querySelector('.container').setAttribute('data-active-tab', tabId);
+    document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
+    document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+    var target = document.getElementById(tabId);
+    if (target) target.classList.add('active');
+    if (btn) btn.classList.add('active');
+  }
+
+  function localDateString(date) {
+    var year = date.getFullYear();
+    var month = String(date.getMonth() + 1).padStart(2, '0');
+    var day = String(date.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  }
+
+  function getStaffExpiryDate(record) {
+    var source = record.issueDate || (record.createdAt ? String(record.createdAt).slice(0, 10) : localDateString(new Date()));
+    var parts = source.split('-').map(Number);
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) parts = localDateString(new Date()).split('-').map(Number);
+    var year = parts[0] + 4;
+    var month = parts[1];
+    var day = parts[2];
+    var lastDay = new Date(year, month, 0).getDate();
+    if (day > lastDay) day = lastDay;
+    return year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  }
+
+  function formatCardDate(value) {
+    var parts = String(value || '').split('-').map(Number);
+    if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) return String(value || '');
+    var date = new Date(parts[0], parts[1] - 1, parts[2]);
+    return date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  }
+
+  function getStudentExpiryLabel(graduationDate) {
+    var yearMatch = String(graduationDate || '').match(/\b(?:19|20|21)\d{2}\b/);
+    return yearMatch ? 'DECEMBER ' + yearMatch[0] : 'SET GRADUATION DATE';
+  }
+
+  function setRole(role) {
+    currentRole = role;
+    var btnStu = document.getElementById('btnRoleStudent');
+    var btnStf = document.getElementById('btnRoleStaff');
+    var badge = document.getElementById('previewBadge');
+
+    if (role === 'student') {
+      btnStu.className = 'role-btn active-student';
+      btnStf.className = 'role-btn';
+      badge.className = 'badge badge-student';
+      badge.textContent = 'STUDENT • QR CODE';
+      document.getElementById('lblIdNumber').textContent = 'Matric Number';
+      document.getElementById('idNumber').placeholder = 'e.g. NCN/N/S/23/001';
+      document.getElementById('lblLevelOrDesig').textContent = 'Level of Entry';
+      document.getElementById('levelOrDesignation').placeholder = 'e.g. 100 LEVEL';
+      document.getElementById('grpDepartment').style.display = 'flex';
+      document.getElementById('grpAccommodation').style.display = 'flex';
+      document.getElementById('accommodationType').required = true;
+      document.getElementById('grpValidUntil').style.display = 'flex';
+      document.getElementById('validUntil').required = true;
+      document.getElementById('grpIssueDate').style.display = 'none';
+      document.getElementById('activeRoleLabel').textContent = 'STUDENT';
+    } else {
+      btnStu.className = 'role-btn';
+      btnStf.className = 'role-btn active-staff';
+      badge.className = 'badge badge-staff';
+      badge.textContent = 'STAFF • QR CODE';
+      document.getElementById('lblIdNumber').textContent = 'Staff ID Number';
+      document.getElementById('idNumber').placeholder = 'e.g. NCN/STF/014';
+      document.getElementById('lblLevelOrDesig').textContent = 'Designation / Rank';
+      document.getElementById('levelOrDesignation').placeholder = 'e.g. SENIOR LECTURER';
+      document.getElementById('grpDepartment').style.display = 'none';
+      document.getElementById('grpAccommodation').style.display = 'none';
+      document.getElementById('accommodationType').required = false;
+      document.getElementById('grpValidUntil').style.display = 'none';
+      document.getElementById('validUntil').required = false;
+      document.getElementById('grpIssueDate').style.display = 'flex';
+      if (!document.getElementById('issueDate').value) document.getElementById('issueDate').value = localDateString(new Date());
+      document.getElementById('activeRoleLabel').textContent = 'STAFF';
+    }
+    syncSlidersToRole();
+    renderLivePreview();
+  }
+
+  async function saveAndLoadGoogleForm() {
+    var url = document.getElementById('googleFormUrlInput').value.trim();
+    if (!url) {
+      showToast('Please paste a Google Form URL first.');
+      return;
+    }
+    try {
+      var parsedFormUrl = new URL(url);
+      if (parsedFormUrl.protocol !== 'https:' || parsedFormUrl.hostname !== 'docs.google.com' || parsedFormUrl.pathname.indexOf('/forms') !== 0) throw new Error('Use a secure Google Forms link from docs.google.com.');
+      parsedFormUrl.searchParams.set('embedded', 'true');
+      url = parsedFormUrl.toString();
+    } catch (error) { showToast(error.message || 'Enter a valid Google Form URL.'); return; }
+    appState.settings.googleFormUrl = url;
+    document.getElementById('googleFormUrlInput').value = url;
+    renderGoogleFormIframe(url);
+    if (!await persistDB()) return;
+  }
+
+  function renderGoogleFormIframe(url) {
+    var parsed;
+    try { parsed = new URL(url); } catch (_) { return; }
+    if (parsed.protocol !== 'https:' || parsed.hostname !== 'docs.google.com' || parsed.pathname.indexOf('/forms') !== 0) return;
+    var frame = document.createElement('iframe');
+    frame.src = parsed.toString();
+    frame.title = 'Google Form Registration';
+    frame.referrerPolicy = 'no-referrer';
+    document.getElementById('gformContainer').replaceChildren(frame);
+  }
+
+  function openGoogleFormNewTab() {
+    var url = document.getElementById('googleFormUrlInput').value.trim() || appState.settings.googleFormUrl;
+    var parsed;
+    try { parsed = new URL(url); } catch (_) { showToast('Enter a valid Google Form link first.'); return; }
+    if (parsed.protocol === 'https:' && parsed.hostname === 'docs.google.com' && parsed.pathname.indexOf('/forms') === 0) window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
+    else showToast('Use a secure Google Forms link from docs.google.com.');
+  }
+
+  async function syncGoogleSheet() {
+    var input = document.getElementById('googleSheetUrlInput');
+    var url = input.value.trim();
+    var clientId = document.getElementById('googleOAuthClientId').value.trim();
+    var roleMode = document.getElementById('sheetRoleMode').value;
+    if (!url) {
+      setSyncStatus('Paste the Google Sheets response link first.', 'error');
+      return;
+    }
+    if (url.indexOf('docs.google.com/forms') !== -1) {
+      setSyncStatus('This is a Google Form URL. Open its Responses tab and paste the linked Google Sheets URL here.', 'error');
+      return;
+    }
+    if (!clientId) {
+      setSyncStatus('Enter the Google OAuth Client ID. Open “One-time Google setup” below if you have not created it yet.', 'error');
+      return;
+    }
+    if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
+      setSyncStatus('Google sign-in did not load. Check your internet connection, refresh the page, and try again.', 'error');
+      return;
+    }
+    try {
+      setSyncStatus('Opening Google sign-in…');
+      var accessTokenPromise = requestGoogleAccessToken(clientId);
+      appState.settings.googleSheetUrl = url;
+      appState.settings.googleOAuthClientId = clientId;
+      appState.settings.sheetRoleMode = roleMode;
+      if (!await persistDB()) throw new Error('Sync settings were not saved to the shared database.');
+      setSyncStatus('Complete sign-in in the Google window…');
+      var token = await accessTokenPromise;
+      setSyncStatus('Signed in. Reading the selected worksheet…');
+      var ref = parseGoogleSheetReference(url);
+      var info = await googleApiGet('https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(ref.id) + '?fields=sheets.properties(sheetId,title)', token);
+      var targetSheet = ref.gid ? (info.sheets || []).find(function(sheet) { return String(sheet.properties.sheetId) === String(ref.gid); }) : null;
+      targetSheet = targetSheet || (info.sheets || [])[0];
+      if (!targetSheet) throw new Error('No worksheet tabs were found in that spreadsheet.');
+
+      var range = "'" + targetSheet.properties.title.replace(/'/g, "''") + "'!A1:Z5000";
+      var gridUrl = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(ref.id) +
+        '?includeGridData=true&ranges=' + encodeURIComponent(range) +
+        '&fields=sheets(properties(sheetId,title),data(rowData(values(formattedValue,hyperlink,textFormatRuns))))';
+      var grid = await googleApiGet(gridUrl, token);
+      var gridSheet = (grid.sheets || [])[0];
+      var gridRows = gridSheet && gridSheet.data && gridSheet.data[0] && gridSheet.data[0].rowData || [];
+      var rows = gridRows.map(function(row) {
+        return (row.values || []).map(function(cell) {
+          return cell.formattedValue || (cell.effectiveValue && cell.effectiveValue.stringValue) || (cell.userEnteredValue && cell.userEnteredValue.stringValue) || '';
+        });
+      });
+      if (rows.length > 5000) rows = rows.slice(0, 5000);
+      if (rows.length < 2) throw new Error('No response rows were found on the selected worksheet.');
+
+      var photoCol = findPhotoColumn(rows[0]);
+      var photoByRow = {};
+      var failedPhotos = 0;
+      var firstPhotoError = '';
+      if (photoCol !== -1) {
+        setSyncStatus('Reading response details and passport photos…');
+        var photoCache = new Map();
+        for (var rowIndex = 1; rowIndex < rows.length; rowIndex++) {
+          var cell = gridRows[rowIndex] && gridRows[rowIndex].values && gridRows[rowIndex].values[photoCol];
+          var photoUrl = getCellLink(cell, rows[rowIndex][photoCol] || '');
+          var fileId = getGoogleDriveFileId(photoUrl);
+          if (!fileId) continue;
+          try {
+            if (!photoCache.has(fileId)) photoCache.set(fileId, downloadGooglePhoto(fileId, token));
+            photoByRow[rowIndex] = await photoCache.get(fileId);
+          } catch (photoError) {
+            failedPhotos++;
+            if (!firstPhotoError) firstPhotoError = (photoError && photoError.message) || 'Drive photo download failed.';
+          }
+        }
+      }
+
+      var imported = buildImportPlan(rows, photoByRow, roleMode);
+      if (!imported.added && !imported.updated) {
+        throw new Error('No usable rows found. Check the column headings and sheet contents.');
+      }
+      if (!confirmImportPlan(imported, 'Google Sheets')) {
+        setSyncStatus('Import cancelled. No sheet records were changed.', '');
+        return;
+      }
+      appState.records = imported.records;
+      appState.settings.googleSheetUrl = url;
+      appState.settings.googleOAuthClientId = clientId;
+      appState.settings.sheetRoleMode = roleMode;
+      if (!await persistDB()) throw new Error('Imported sheet changes were not saved. Refresh and try again.');
+      renderDirectory();
+      var successMessage = 'Sync complete. ' + imported.added + ' new, ' + imported.updated + ' updated, ' + imported.skipped + ' skipped. Passport photos imported: ' + Object.keys(photoByRow).length + (failedPhotos ? '; ' + failedPhotos + ' could not be read. First photo error: ' + firstPhotoError : '.');
+      setSyncStatus(successMessage, failedPhotos ? '' : 'success');
+      showToast(successMessage);
+    } catch (error) {
+      var errorMessage = explainSyncError(error);
+      setSyncStatus(errorMessage, 'error');
+      showToast(errorMessage);
+    }
+  }
+
+  function setSyncStatus(message, state) {
+    var status = document.getElementById('sheetSyncStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.className = 'sync-status' + (state ? ' ' + state : '');
+  }
+
+  function explainSyncError(error) {
+    var message = (error && error.message) || 'Google sync failed.';
+    if (/invalid_client|unauthorized_client/i.test(message)) return 'Google rejected this OAuth Client ID. Check that it is a Web application client ID for this Google Cloud project.';
+    if (/origin|referer|javascript origin/i.test(message)) return 'This app address is not allowed in Google OAuth. Add the exact address you use (for example, http://localhost:3000) to Authorized JavaScript origins.';
+    if (/access_denied|consent|test user|popup_closed|popup_failed|cancel/i.test(message)) return 'Google sign-in was cancelled or blocked. Allow the sign-in popup, add this account as a test user, and approve the requested read-only access.';
+    if (/403|permission|not authorized|accessNotConfigured|has not been used|has not been enabled/i.test(message)) return 'Google denied access. Enable Sheets API and Drive API, then confirm this account can open the response sheet and its uploaded photos.';
+    if (/failed to fetch|networkerror/i.test(message)) return 'Could not reach Google. Check your internet connection, OAuth setup, and enabled APIs.';
+    return message;
+  }
+
+  function requestGoogleAccessToken(clientId) {
+    return new Promise(function(resolve, reject) {
+      var tokenClient = window.google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/spreadsheets.readonly https://www.googleapis.com/auth/drive.readonly',
+        callback: function(response) {
+          if (response && response.access_token) resolve(response.access_token);
+          else reject(new Error((response && response.error_description) || 'Google sign-in was not completed.'));
+        },
+        error_callback: function(error) { reject(new Error((error && error.message) || 'Google sign-in was blocked.')); }
+      });
+      tokenClient.requestAccessToken({ prompt: '' });
+    });
+  }
+
+  function parseGoogleSheetReference(url) {
+    var parsed;
+    try { parsed = new URL(url); } catch (_) { throw new Error('Enter a valid Google Sheets URL.'); }
+    if (parsed.hostname !== 'docs.google.com') throw new Error('Use a docs.google.com spreadsheet link.');
+    var match = parsed.pathname.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
+    if (!match) throw new Error('That link does not contain a Google spreadsheet ID.');
+    return { id: match[1], gid: parsed.searchParams.get('gid') || '' };
+  }
+
+  async function googleApiGet(url, token) {
+    var response = await fetch(url, { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+    var body = await response.json().catch(function() { return {}; });
+    if (!response.ok) {
+      var message = body.error && body.error.message;
+      throw new Error(message || 'Google could not read the Sheet or Drive file. Check API setup and your account access.');
+    }
+    return body;
+  }
+
+  function findPhotoColumn(headerRow) {
+    var headers = headerRow.map(function(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, ''); });
+    var aliases = ['passportphotograph', 'passportphoto', 'passport', 'photograph', 'profilephoto', 'profilepicture', 'photo', 'image', 'uploadpassport'];
+    for (var i = 0; i < aliases.length; i++) {
+      var index = headers.findIndex(function(header) { return header === aliases[i] || header.indexOf(aliases[i]) !== -1; });
+      if (index !== -1) return index;
+    }
+    return -1;
+  }
+
+  function getCellLink(cell, fallback) {
+    if (!cell) return fallback;
+    if (cell.hyperlink) return cell.hyperlink;
+    var runs = cell.textFormatRuns || [];
+    for (var i = 0; i < runs.length; i++) {
+      if (runs[i].format && runs[i].format.link && runs[i].format.link.uri) return runs[i].format.link.uri;
+    }
+    return fallback;
+  }
+
+  function getGoogleDriveFileId(value) {
+    var matches = String(value || '').match(/https?:\/\/[^\s,;]+/g) || [];
+    for (var i = 0; i < matches.length; i++) {
+      try {
+        var url = new URL(matches[i].replace(/[)\]]+$/, ''));
+        if (url.hostname !== 'drive.google.com' && url.hostname !== 'docs.google.com') continue;
+        var id = url.searchParams.get('id') || (url.pathname.match(/\/d\/([a-zA-Z0-9_-]+)/) || [])[1];
+        if (id) return id;
+      } catch (_) {}
+    }
+    return '';
+  }
+
+  async function downloadGooglePhoto(fileId, token) {
+    var response = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true', {
+      headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
+    });
+    if (!response.ok) {
+      var errorBody = await response.json().catch(function() { return {}; });
+      var apiMessage = errorBody.error && errorBody.error.message;
+      throw new Error(apiMessage || ('Drive returned HTTP ' + response.status + ' while downloading a passport photo.'));
+    }
+    var blob = await response.blob();
+    if (blob.size > 8 * 1024 * 1024) throw new Error('Passport photo is too large.');
+    if (/^(text\/|application\/(json|pdf))/i.test(blob.type || '')) throw new Error('Drive returned ' + blob.type + ' instead of a passport image.');
+    return compressGooglePhoto(blob);
+  }
+
+  function compressGooglePhoto(blob) {
+    return new Promise(function(resolve, reject) {
+      var objectUrl = URL.createObjectURL(blob);
+      var image = new Image();
+      image.onload = function() {
+        var scale = Math.min(1, 480 / image.width, 640 / image.height);
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(objectUrl);
+        resolve(canvas.toDataURL('image/jpeg', 0.82));
+      };
+      image.onerror = function() { URL.revokeObjectURL(objectUrl); reject(new Error('Could not decode passport image.')); };
+      image.src = objectUrl;
+    });
+  }
+
+  function extractPhotoFileName(value) {
+    var text = String(value || '').trim();
+    if (!text) return '';
+    try {
+      var url = new URL(text);
+      var pathName = decodeURIComponent(url.pathname.split('/').pop() || '');
+      if (/\.(jpe?g|png|webp|gif|bmp)$/i.test(pathName)) return pathName;
+      return url.searchParams.get('id') || '';
+    } catch (_) {
+      return text.split(/[;,\n]/)[0].trim();
+    }
+  }
+
+  function normalizePhotoName(value) {
+    return String(value || '').toLowerCase().replace(/\.(jpe?g|png|webp|gif|bmp)$/i, '').replace(/[^a-z0-9]/g, '');
+  }
+
+  async function attachPassportFiles(event) {
+    var files = Array.prototype.slice.call(event.target.files || []);
+    if (!files.length) return;
+    var attached = 0;
+    var unmatched = 0;
+    for (var i = 0; i < files.length; i++) {
+      var fileKey = normalizePhotoName(files[i].name);
+      var candidates = appState.records.filter(function(record) {
+        if (record.hasPhoto) return false;
+        var photoKey = normalizePhotoName(record.photoFileName);
+        var idKey = normalizePhotoName(record.idNumber);
+        var nameKey = normalizePhotoName(record.fullName);
+        return (photoKey && photoKey === fileKey) || (idKey.length > 5 && fileKey.indexOf(idKey) !== -1) || (nameKey.length > 5 && fileKey.indexOf(nameKey) !== -1);
+      });
+      if (candidates.length !== 1) { unmatched++; continue; }
+      try {
+        candidates[0].photo = await compressGooglePhoto(files[i]);
+        attached++;
+      } catch (_) { unmatched++; }
+    }
+    if (attached) {
+      if (!await persistDB()) return;
+      renderDirectory();
+    }
+    var message = attached + ' passport photo(s) matched by filename.' + (unmatched ? ' ' + unmatched + ' could not be matched; name files with the matric/staff ID or full name and try again.' : '');
+    var status = document.getElementById('passportMatchStatus');
+    if (status) { status.textContent = message; status.className = 'sync-status' + (unmatched ? '' : ' success'); }
+    showToast(message);
+    event.target.value = '';
+  }
+
+  function parseCsvRows(text) {
+    text = String(text || '').replace(/^\uFEFF/, '');
+    var rows = [];
+    var row = [];
+    var cell = '';
+    var quoted = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (quoted) {
+        if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else cell += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell.trim());
+        if (row.some(function(value) { return value; })) rows.push(row);
+        row = [];
+        cell = '';
+      } else cell += ch;
+    }
+    row.push(cell.trim());
+    if (row.some(function(value) { return value; })) rows.push(row);
+    return rows;
+  }
+
+  function importResponseSheetCsv(csv) {
+    return buildImportPlan(parseCsvRows(csv), {}, 'auto');
+  }
+
+  function buildImportPlan(rows, photoByRow, roleMode) {
+    var originalRecords = appState.records;
+    appState.records = cloneJson(originalRecords);
+    try {
+      var result = importResponseSheetRows(rows, photoByRow, roleMode);
+      result.records = appState.records;
+      return result;
+    } finally {
+      appState.records = originalRecords;
+    }
+  }
+
+  function confirmImportPlan(plan, sourceName) {
+    var sample = (plan.preview || []).slice(0, 8).map(function(item) {
+      return (item.action === 'update' ? 'Update: ' : 'Add: ') + item.fullName + ' (' + item.idNumber + ')';
+    });
+    var message = sourceName + ' import review\n\n' +
+      'New records: ' + plan.added + '\nUpdated records: ' + plan.updated + '\nSkipped rows: ' + plan.skipped +
+      (plan.duplicateRows ? '\nDuplicate IDs skipped: ' + plan.duplicateRows : '') +
+      (plan.missingFields ? '\nRows missing name or ID: ' + plan.missingFields : '') +
+      (plan.missingExpiry ? '\nStudent rows missing expected graduation date: ' + plan.missingExpiry : '') +
+      (sample.length ? '\n\nChanges include:\n' + sample.join('\n') : '') +
+      (plan.preview && plan.preview.length > sample.length ? '\n…and ' + (plan.preview.length - sample.length) + ' more changed rows.' : '') +
+      '\n\nApply these changes to the shared ID card database?';
+    return window.confirm(message);
+  }
+
+  function importResponseSheetRows(rows, photoByRow, roleMode) {
+    if (rows.length < 2) return { added: 0, updated: 0 };
+    var normalize = function(value) { return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+    var headers = rows[0].map(normalize);
+    var findColumn = function(names) {
+      for (var n = 0; n < names.length; n++) {
+        var index = headers.indexOf(normalize(names[n]));
+        if (index !== -1) return index;
+      }
+      for (var n = 0; n < names.length; n++) {
+        var alias = normalize(names[n]);
+        if (alias.length < 5) continue;
+        var partialIndex = headers.findIndex(function(header) { return header.indexOf(alias) !== -1; });
+        if (partialIndex !== -1) return partialIndex;
+      }
+      return -1;
+    };
+    var nameCol = findColumn(['fullname', 'studentname', 'staffname', 'nameofstudent', 'nameofstaff', 'name']);
+    var idCol = findColumn(['matricnumber', 'matriculationnumber', 'matricno', 'matriculationno', 'studentid', 'staffid', 'idnumber', 'registrationnumber', 'matricstaffid']);
+    var roleCol = findColumn(['role', 'selectyourrole', 'type', 'studentorstaff', 'stafforstudent', 'studentstaff', 'personneltype', 'category']);
+    var levelCol = findColumn(['levelofentry', 'leveldesignation', 'level', 'designation', 'position', 'rank']);
+    var departmentCol = findColumn(['department', 'programme', 'program', 'departmentprogramme']);
+    var validCol = findColumn(['expectedgraduationdate', 'graduationdate', 'validuntil', 'expirydate', 'expirationdate', 'validity']);
+    var accommodationCol = findColumn(['accommodationtype', 'accommodation', 'residencetype', 'hosteltype', 'residence']);
+    var statusCol = findColumn(['cardstatus', 'status']);
+    var photoCol = findPhotoColumn(rows[0]);
+    if (nameCol === -1 || idCol === -1) {
+      throw new Error('The sheet needs Full Name and Matric Number or Staff ID columns.');
+    }
+
+    var added = 0;
+    var updated = 0;
+    var skipped = 0;
+    var missingFields = 0;
+    var missingExpiry = 0;
+    var duplicateRows = 0;
+    var seenKeys = new Set();
+    var preview = [];
+    for (var r = 1; r < rows.length; r++) {
+      var values = rows[r];
+      var fullName = String(values[nameCol] || '').trim();
+      var idNumber = String(values[idCol] || '').trim();
+      if (!fullName || !idNumber) { skipped++; missingFields++; continue; }
+      var roleText = roleCol === -1 ? '' : String(values[roleCol] || '').toLowerCase();
+      var idHeader = headers[idCol];
+      var detectedType = roleText.indexOf('staff') !== -1 || roleText.indexOf('lecturer') !== -1 || (idHeader.indexOf('staff') !== -1 && idHeader.indexOf('student') === -1) ? 'staff' : 'student';
+      var type = roleMode === 'staff' || roleMode === 'student' ? roleMode : detectedType;
+      var importKey = type + '|' + normalize(idNumber);
+      if (seenKeys.has(importKey)) { skipped++; duplicateRows++; continue; }
+      seenKeys.add(importKey);
+      var existingIndex = appState.records.findIndex(function(record) {
+        return record.type === type && normalize(record.idNumber) === normalize(idNumber);
+      });
+      var previous = existingIndex === -1 ? null : appState.records[existingIndex];
+      var importedStatus = statusCol === -1 ? '' : String(values[statusCol] || '').toLowerCase();
+      if (!['active', 'suspended', 'lost', 'replaced'].includes(importedStatus)) importedStatus = '';
+      var importedPhoto = (photoByRow && photoByRow[r]) || (photoCol !== -1 && /^data:image\//i.test(values[photoCol] || '') ? values[photoCol] : '');
+      var record = {
+        id: previous ? previous.id : (type === 'student' ? 'STU-' : 'STF-') + Date.now() + '-' + r,
+        type: type,
+        fullName: fullName,
+        idNumber: idNumber,
+        levelOrDesignation: (levelCol === -1 ? '' : values[levelCol]) || (type === 'student' ? '100 LEVEL' : 'STAFF'),
+        department: (departmentCol === -1 ? '' : values[departmentCol]) || 'GENERAL NURSING',
+        accommodationType: (accommodationCol === -1 ? '' : values[accommodationCol]) || (previous ? previous.accommodationType || '' : ''),
+        validUntil: (validCol === -1 ? '' : values[validCol]) || (previous ? previous.validUntil || '' : ''),
+        issueDate: previous ? (previous.issueDate || (previous.createdAt ? String(previous.createdAt).slice(0, 10) : localDateString(new Date()))) : localDateString(new Date()),
+        photoFileName: photoCol !== -1 && !/^data:image\//i.test(values[photoCol] || '') ? extractPhotoFileName(values[photoCol]) : (previous ? previous.photoFileName || '' : ''),
+        hasPhoto: previous ? Boolean(previous.hasPhoto) : Boolean(importedPhoto),
+        cardStatus: importedStatus || (previous ? (previous.cardStatus || 'active') : 'active'),
+        createdAt: previous ? previous.createdAt : new Date().toISOString()
+      };
+      if (importedPhoto) record.photo = importedPhoto;
+      if (type === 'student' && !record.validUntil) missingExpiry++;
+      if (previous) { appState.records[existingIndex] = record; updated++; preview.push({ action: 'update', fullName: record.fullName, idNumber: record.idNumber }); }
+      else { appState.records.unshift(record); added++; preview.push({ action: 'add', fullName: record.fullName, idNumber: record.idNumber }); }
+    }
+    return { added: added, updated: updated, skipped: skipped, missingFields: missingFields, missingExpiry: missingExpiry, duplicateRows: duplicateRows, preview: preview };
+  }
+
+  function handlePhotoUpload(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { showToast('Passport photo must be smaller than 8 MB.'); e.target.value = ''; return; }
+    compressGooglePhoto(file).then(function(photo) {
+      currentPhotoDataUrl = photo;
+      renderLivePreview();
+    }).catch(function() { showToast('Could not read this passport photo. Choose a JPG, PNG, or WebP image.'); });
+  }
+
+  async function startWebcam() {
+    try {
+      webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 480, height: 540 } });
+      var video = document.getElementById('webcamVideo');
+      video.srcObject = webcamStream;
+      document.getElementById('webcamWrap').classList.add('active');
+    } catch (err) {
+      showToast('Camera access unavailable or blocked.');
+    }
+  }
+
+  function captureWebcam() {
+    var video = document.getElementById('webcamVideo');
+    var c = document.createElement('canvas');
+    c.width = 400; c.height = 460;
+    c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+    currentPhotoDataUrl = c.toDataURL('image/jpeg', 0.92);
+    stopWebcam();
+    renderLivePreview();
+    showToast('Passport photo captured!');
+  }
+
+  function stopWebcam() {
+    if (webcamStream) {
+      webcamStream.getTracks().forEach(function(t) { t.stop(); });
+      webcamStream = null;
+    }
+    document.getElementById('webcamWrap').classList.remove('active');
+  }
+
+  function clearPhoto() {
+    currentPhotoDataUrl = '';
+    document.getElementById('photoInput').value = '';
+    renderLivePreview();
+  }
+
+  function uploadSampleTemplate(e, role) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev) {
+      var dataUrl = ev.target.result;
+      var img = new Image();
+      img.onload = async function() {
+        if (role === 'student') {
+          appState.settings.studentTemplate = dataUrl;
+          loadedCustomStudentImg = img;
+        } else {
+          appState.settings.staffTemplate = dataUrl;
+          loadedCustomStaffImg = img;
+        }
+        if (!await persistDB()) return;
+        renderLivePreview();
+        showToast('Uploaded custom ' + role.toUpperCase() + ' sample card!');
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function resetSampleTemplate(role) {
+    if (role === 'student') {
+      appState.settings.studentTemplate = null;
+      loadedCustomStudentImg = null;
+    } else {
+      appState.settings.staffTemplate = null;
+      loadedCustomStaffImg = null;
+    }
+    if (!await persistDB()) return;
+    renderLivePreview();
+    showToast('Using built-in ' + role.toUpperCase() + ' template.');
+  }
+
+  function syncSlidersToRole() {
+    var layout = currentRole === 'student' ? appState.settings.studentLayout : appState.settings.staffLayout;
+    document.getElementById('rngPhotoTop').value = layout.photoTop;
+    document.getElementById('rngPhotoLeft').value = layout.photoLeft;
+    document.getElementById('rngPhotoWidth').value = layout.photoWidth;
+    document.getElementById('rngPhotoHeight').value = layout.photoHeight;
+    document.getElementById('valPhotoTop').textContent = layout.photoTop + '%';
+    document.getElementById('valPhotoLeft').textContent = layout.photoLeft + '%';
+    document.getElementById('valPhotoWidth').textContent = layout.photoWidth + '%';
+    document.getElementById('valPhotoHeight').textContent = layout.photoHeight + '%';
+  }
+
+  function updateLayoutSlider() {
+    var layout = currentRole === 'student' ? appState.settings.studentLayout : appState.settings.staffLayout;
+    layout.photoTop = Number(document.getElementById('rngPhotoTop').value);
+    layout.photoLeft = Number(document.getElementById('rngPhotoLeft').value);
+    layout.photoWidth = Number(document.getElementById('rngPhotoWidth').value);
+    layout.photoHeight = Number(document.getElementById('rngPhotoHeight').value);
+    syncSlidersToRole();
+    renderLivePreview();
+  }
+
+  function createQrCanvas(text, size) {
+    var payload = String(text);
+    var bytes;
+    if (typeof TextEncoder !== 'undefined') bytes = Array.from(new TextEncoder().encode(payload));
+    else bytes = Array.from(unescape(encodeURIComponent(payload))).map(function(ch) { return ch.charCodeAt(0); });
+
+    var eccPerBlock = [0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18];
+    var blockCount = [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4];
+    function rawDataModules(version) {
+      var result = (16 * version + 128) * version + 64;
+      if (version >= 2) {
+        var alignCount = Math.floor(version / 7) + 2;
+        result -= (25 * alignCount - 10) * alignCount - 55;
+        if (version >= 7) result -= 36;
+      }
+      return result;
+    }
+
+    var version = 0;
+    var dataCapacity = 0;
+    for (var candidate = 1; candidate <= 10; candidate++) {
+      var totalCodewords = Math.floor(rawDataModules(candidate) / 8);
+      var capacity = totalCodewords - eccPerBlock[candidate] * blockCount[candidate];
+      var countBits = candidate <= 9 ? 8 : 16;
+      if (4 + countBits + bytes.length * 8 <= capacity * 8) { version = candidate; dataCapacity = capacity; break; }
+    }
+    if (!version) throw new Error('Student QR data is too long. Shorten the name or accommodation value.');
+
+    var bits = [];
+    function appendBits(value, length) {
+      for (var i = length - 1; i >= 0; i--) bits.push((value >>> i) & 1);
+    }
+    appendBits(4, 4);
+    appendBits(bytes.length, version <= 9 ? 8 : 16);
+    bytes.forEach(function(byte) { appendBits(byte, 8); });
+    var capacityBits = dataCapacity * 8;
+    for (var t = 0; t < Math.min(4, capacityBits - bits.length); t++) bits.push(0);
+    while (bits.length % 8) bits.push(0);
+    var data = [];
+    for (var bitPos = 0; bitPos < bits.length; bitPos += 8) {
+      var byteValue = 0;
+      for (var b = 0; b < 8; b++) byteValue = (byteValue << 1) | bits[bitPos + b];
+      data.push(byteValue);
+    }
+    for (var pad = 0; data.length < dataCapacity; pad++) data.push(pad % 2 === 0 ? 0xEC : 0x11);
+
+    function gfMultiply(x, y) {
+      var product = 0;
+      for (var i = 7; i >= 0; i--) {
+        product = (product << 1) ^ ((product >>> 7) * 0x11D);
+        product ^= ((y >>> i) & 1) * x;
+      }
+      return product;
+    }
+    function rsDivisor(degree) {
+      var result = new Array(degree).fill(0);
+      result[degree - 1] = 1;
+      var root = 1;
+      for (var i = 0; i < degree; i++) {
+        for (var j = 0; j < degree; j++) {
+          result[j] = gfMultiply(result[j], root);
+          if (j + 1 < degree) result[j] ^= result[j + 1];
+        }
+        root = gfMultiply(root, 2);
+      }
+      return result;
+    }
+    function rsRemainder(block, divisor) {
+      var result = new Array(divisor.length).fill(0);
+      block.forEach(function(value) {
+        var factor = value ^ result.shift();
+        result.push(0);
+        for (var i = 0; i < result.length; i++) result[i] ^= gfMultiply(divisor[i], factor);
+      });
+      return result;
+    }
+
+    var blocks = blockCount[version];
+    var eccLength = eccPerBlock[version];
+    var shortDataLength = Math.floor(dataCapacity / blocks);
+    var longBlockCount = dataCapacity % blocks;
+    var divisor = rsDivisor(eccLength);
+    var dataBlocks = [];
+    var eccBlocks = [];
+    var offset = 0;
+    for (var blockIndex = 0; blockIndex < blocks; blockIndex++) {
+      var blockLength = shortDataLength + (blockIndex >= blocks - longBlockCount ? 1 : 0);
+      var dataBlock = data.slice(offset, offset + blockLength);
+      offset += blockLength;
+      dataBlocks.push(dataBlock);
+      eccBlocks.push(rsRemainder(dataBlock, divisor));
+    }
+    var codewords = [];
+    var maxDataLength = Math.max.apply(null, dataBlocks.map(function(block) { return block.length; }));
+    for (var d = 0; d < maxDataLength; d++) {
+      for (var db = 0; db < blocks; db++) if (d < dataBlocks[db].length) codewords.push(dataBlocks[db][d]);
+    }
+    for (var e = 0; e < eccLength; e++) for (var eb = 0; eb < blocks; eb++) codewords.push(eccBlocks[eb][e]);
+
+    var gridSize = version * 4 + 17;
+    var matrix = Array.from({ length: gridSize }, function() { return new Array(gridSize).fill(false); });
+    var functionModules = Array.from({ length: gridSize }, function() { return new Array(gridSize).fill(false); });
+    function setFunction(x, y, dark) {
+      if (x < 0 || y < 0 || x >= gridSize || y >= gridSize) return;
+      matrix[y][x] = Boolean(dark);
+      functionModules[y][x] = true;
+    }
+    function drawFinder(cx, cy) {
+      for (var dy = -1; dy <= 7; dy++) for (var dx = -1; dx <= 7; dx++) {
+        var distance = Math.max(Math.abs(dx - 3), Math.abs(dy - 3));
+        setFunction(cx + dx, cy + dy, dx >= 0 && dx <= 6 && dy >= 0 && dy <= 6 && distance !== 2);
+      }
+    }
+
+    for (var i = 0; i < gridSize; i++) {
+      setFunction(6, i, i % 2 === 0);
+      setFunction(i, 6, i % 2 === 0);
+    }
+    drawFinder(0, 0);
+    drawFinder(gridSize - 7, 0);
+    drawFinder(0, gridSize - 7);
+    var alignmentPositions = [
+      [], [], [6,18], [6,22], [6,26], [6,30], [6,34], [6,22,38], [6,24,42], [6,26,46], [6,28,50]
+    ][version];
+    for (var ay = 0; ay < alignmentPositions.length; ay++) for (var ax = 0; ax < alignmentPositions.length; ax++) {
+      var acx = alignmentPositions[ax];
+      var acy = alignmentPositions[ay];
+      if ((acx === 6 && acy === 6) || (acx === gridSize - 7 && acy === 6) || (acx === 6 && acy === gridSize - 7)) continue;
+      for (var ddy = -2; ddy <= 2; ddy++) for (var ddx = -2; ddx <= 2; ddx++) {
+        setFunction(acx + ddx, acy + ddy, Math.max(Math.abs(ddx), Math.abs(ddy)) !== 1);
+      }
+    }
+    if (version >= 7) {
+      var versionRemainder = version;
+      for (var vr = 0; vr < 12; vr++) versionRemainder = (versionRemainder << 1) ^ ((versionRemainder >>> 11) * 0x1F25);
+      var versionBits = (version << 12) | versionRemainder;
+      for (var vb = 0; vb < 18; vb++) {
+        var vx = gridSize - 11 + (vb % 3);
+        var vy = Math.floor(vb / 3);
+        var versionDark = ((versionBits >>> vb) & 1) !== 0;
+        setFunction(vx, vy, versionDark);
+        setFunction(vy, vx, versionDark);
+      }
+    }
+
+    var mask = 0;
+    var formatData = (1 << 3) | mask;
+    var formatRemainder = formatData;
+    for (var fb = 0; fb < 10; fb++) formatRemainder = (formatRemainder << 1) ^ ((formatRemainder >>> 9) * 0x537);
+    var formatBits = ((formatData << 10) | formatRemainder) ^ 0x5412;
+    function drawFormatBits() {
+      for (var i = 0; i <= 5; i++) setFunction(8, i, ((formatBits >>> i) & 1) !== 0);
+      setFunction(8, 7, ((formatBits >>> 6) & 1) !== 0);
+      setFunction(8, 8, ((formatBits >>> 7) & 1) !== 0);
+      setFunction(7, 8, ((formatBits >>> 8) & 1) !== 0);
+      for (var i = 9; i < 15; i++) setFunction(14 - i, 8, ((formatBits >>> i) & 1) !== 0);
+      for (var i = 0; i < 8; i++) setFunction(gridSize - 1 - i, 8, ((formatBits >>> i) & 1) !== 0);
+      for (var i = 8; i < 15; i++) setFunction(8, gridSize - 15 + i, ((formatBits >>> i) & 1) !== 0);
+      setFunction(8, gridSize - 8, true);
+    }
+    drawFormatBits();
+
+    var dataBit = 0;
+    for (var right = gridSize - 1; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (var vert = 0; vert < gridSize; vert++) {
+        var y = ((right + 1) & 2) === 0 ? gridSize - 1 - vert : vert;
+        for (var offsetX = 0; offsetX < 2; offsetX++) {
+          var x = right - offsetX;
+          if (functionModules[y][x]) continue;
+          var dark = false;
+          if (dataBit < codewords.length * 8) dark = ((codewords[Math.floor(dataBit / 8)] >>> (7 - (dataBit % 8))) & 1) !== 0;
+          dataBit++;
+          if ((x + y) % 2 === 0) dark = !dark;
+          matrix[y][x] = dark;
+        }
+      }
+    }
+    drawFormatBits();
+
+    var c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    var ctx = c.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+    var cell = size / (gridSize + 8);
+    ctx.fillStyle = '#0F172A';
+    for (var row = 0; row < gridSize; row++) for (var col = 0; col < gridSize; col++) {
+      if (matrix[row][col]) ctx.fillRect(Math.round((col + 4) * cell), Math.round((row + 4) * cell), Math.ceil(cell), Math.ceil(cell));
+    }
+    return c;
+  }
+
+  function getStaffBarcodeId(staffId) {
+    var prefix = 'NCNHS/STAFF/';
+    var cleanId = String(staffId || '014').trim();
+    var upperId = cleanId.toUpperCase();
+    if (upperId.indexOf(prefix) === 0) cleanId = cleanId.slice(prefix.length);
+    else if (upperId.indexOf('NCNSH/STAFF/') === 0) cleanId = cleanId.slice('NCNSH/STAFF/'.length);
+    return prefix + cleanId.toUpperCase();
+  }
+
+  function drawNcnSeal(ctx, cx, cy, radius) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = '#0088CE';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius * 0.72, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+
+    ctx.strokeStyle = '#0088CE';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx - 12, cy - 4, 14, Math.PI * 0.8, Math.PI * 2.1);
+    ctx.arc(cx + 12, cy - 4, 14, Math.PI * 0.9, Math.PI * 2.2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#0088CE';
+    ctx.fillRect(cx - 3, cy - 12, 6, 20);
+    ctx.fillRect(cx - 10, cy - 5, 20, 6);
+
+    ctx.fillStyle = '#E11D48';
+    ctx.font = 'bold 13px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('NCN', cx, cy + 24);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 9.5px Arial';
+    ctx.fillText('NANA COLLEGE OF NURSING', cx, cy - radius + 14);
+    ctx.fillText('OTAKUHI-OKPO, KOGI STATE', cx, cy + radius - 8);
+    ctx.restore();
+  }
+
+  function drawNcnLogo(ctx, W, y, size) {
+    if (!loadedNcnLogo) return;
+    ctx.drawImage(loadedNcnLogo, (W - size) / 2, y, size, size);
+  }
+
+  function drawSilkBackground(ctx, W, H) {
+    var grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, '#F8FAFC');
+    grad.addColorStop(0.35, '#E2E8F0');
+    grad.addColorStop(0.65, '#F1F5F9');
+    grad.addColorStop(1, '#CBD5E1');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    for (var i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, H * (0.15 + i * 0.14));
+      ctx.bezierCurveTo(W * 0.35, H * (0.05 + i * 0.15), W * 0.65, H * (0.3 + i * 0.12), W, H * (0.18 + i * 0.14));
+      ctx.lineWidth = 28;
+      ctx.strokeStyle = i % 2 === 0 ? '#FFFFFF' : '#94A3B8';
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  async function drawCardToCanvas(canvas, record) {
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width;
+    var H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    var isStudent = record.type === 'student';
+    var customImg = isStudent ? loadedCustomStudentImg : loadedCustomStaffImg;
+    var layout = isStudent ? appState.settings.studentLayout : appState.settings.staffLayout;
+
+    if (customImg) {
+      ctx.drawImage(customImg, 0, 0, W, H);
+    } else if (isStudent) {
+      drawSilkBackground(ctx, W, H);
+      drawNcnLogo(ctx, W, 14, 112);
+
+      ctx.fillStyle = '#9E0B68';
+      ctx.textAlign = 'center';
+      ctx.font = '900 33px Impact, "Arial Black", sans-serif';
+      ctx.fillText('NANA COLLEGE OF NURSING', W / 2, 174);
+      ctx.fillText('AND HEALTH SCIENCES', W / 2, 210);
+
+      ctx.fillStyle = '#1E293B';
+      ctx.font = 'bold 15px Arial, sans-serif';
+      ctx.fillText('ANYIGBA - OTAKUHI OKPO KOGI STATE', W / 2, 236);
+
+      ctx.save();
+      ctx.fillStyle = '#0088CE';
+      drawRoundedRect(ctx, W - 62, 285, 62, 340, { tl: 26, tr: 0, br: 0, bl: 26 });
+      ctx.fill();
+      ctx.translate(W - 22, 455);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 24px Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('STUDENT ID CARD', 0, 0);
+      ctx.restore();
+
+      ctx.fillStyle = '#0088CE';
+      ctx.beginPath();
+      ctx.moveTo(0, H - 155);
+      ctx.quadraticCurveTo(W * 0.35, H - 125, W * 0.65, H - 185);
+      ctx.quadraticCurveTo(W * 0.85, H - 225, W, H - 210);
+      ctx.lineTo(W, H);
+      ctx.lineTo(0, H);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      drawSilkBackground(ctx, W, H);
+
+      ctx.fillStyle = '#0088CE';
+      drawRoundedRect(ctx, 12, 10, W - 24, 105, { tl: 28, tr: 28, br: 0, bl: 0 });
+      ctx.fill();
+
+      drawNcnLogo(ctx, W, 14, 112);
+
+      ctx.fillStyle = '#0088CE';
+      ctx.textAlign = 'center';
+      ctx.font = '900 33px Impact, "Arial Black", sans-serif';
+      ctx.fillText('NANA COLLEGE OF NURSING', W / 2, 174);
+      ctx.fillText('AND HEALTH SCIENCES', W / 2, 210);
+
+      ctx.fillStyle = '#9E0B68';
+      ctx.font = 'bold 17px Arial, sans-serif';
+      ctx.fillText('ANYIGBA - OTAKUHI OKPO', W / 2, 238);
+
+      ctx.fillStyle = '#9E0B68';
+      drawRoundedRect(ctx, 178, 255, 282, 355, 26);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '900 24px Arial, sans-serif';
+      ctx.fillText('STAFF ID CARD', W / 2, 294);
+
+      ctx.fillStyle = '#0088CE';
+      drawRoundedRect(ctx, 12, H - 18, W - 24, 12, { tl: 6, tr: 6, br: 0, bl: 0 });
+      ctx.fill();
+    }
+
+    var px = Math.round((layout.photoLeft / 100) * W);
+    var py = Math.round((layout.photoTop / 100) * H);
+    var pw = Math.round((layout.photoWidth / 100) * W);
+    var ph = Math.round((layout.photoHeight / 100) * H);
+
+    ctx.save();
+    drawRoundedRect(ctx, px, py, pw, ph, 16);
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fill();
+    ctx.clip();
+
+    if (record.photo) {
+      await new Promise(function(res) {
+        var pImg = new Image();
+        pImg.onload = function() {
+          ctx.drawImage(pImg, px, py, pw, ph);
+          res();
+        };
+        pImg.onerror = function() { res(); };
+        pImg.src = record.photo;
+      });
+    } else {
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillRect(px, py, pw, ph);
+      ctx.fillStyle = '#64748B';
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + ph * 0.38, pw * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py + ph * 0.88, pw * 0.32, Math.PI, 0);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = isStudent ? '#0088CE' : '#FFFFFF';
+    drawRoundedRect(ctx, px, py, pw, ph, 16);
+    ctx.stroke();
+
+    var nameStr = (record.fullName || 'FULL NAME').toUpperCase();
+    var idStr = (record.idNumber || 'NCN/000').toUpperCase();
+    var levelDesigStr = (record.levelOrDesignation || '').toUpperCase();
+
+    if (isStudent) {
+      ctx.fillStyle = '#0F172A';
+      ctx.textAlign = 'center';
+      ctx.font = '900 24px "Arial Black", Arial, sans-serif';
+      ctx.fillText(nameStr, W / 2, 578, W - 90);
+
+      ctx.fillStyle = '#9E0B68';
+      ctx.font = '900 26px "Arial Black", Arial, sans-serif';
+      ctx.fillText((record.department || 'GENERAL NURSING').toUpperCase(), W / 2, 612, W - 90);
+
+      var rows = [
+        ['MATRIC NUMBER', idStr],
+        ['LEVEL OF ENTRY', levelDesigStr || '100 LEVEL'],
+        ['DEPARTMENT', (record.department || 'GENERAL NURSING').toUpperCase()],
+        ['VALID UNTIL', getStudentExpiryLabel(record.validUntil)]
+      ];
+
+      var startY = 648;
+      var rowGap = 36;
+      for (var idx = 0; idx < rows.length; idx++) {
+        var lbl = rows[idx][0];
+        var val = rows[idx][1];
+        var y = startY + idx * rowGap;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#9E0B68';
+        ctx.font = 'bold 16px Arial, sans-serif';
+        ctx.fillText(lbl, 118, y);
+
+        ctx.fillStyle = '#0F172A';
+        ctx.fillText(':', 305, y);
+        ctx.font = '800 16px Arial, sans-serif';
+        ctx.fillText(val, 332, y, 225);
+
+        ctx.strokeStyle = '#0088CE';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(114, y + 9);
+        ctx.lineTo(545, y + 9);
+        ctx.stroke();
+      }
+
+      var accommodation = (record.accommodationType || 'NOT SPECIFIED').trim().toUpperCase();
+      var qrPayload = 'NCNSH/STUDENT\nNAME:' + nameStr + '\nMATRIC:' + idStr + '\nACCOMMODATION:' + accommodation + '\nEXPIRES:' + getStudentExpiryLabel(record.validUntil);
+      var qrCanvas = createQrCanvas(qrPayload, 134);
+
+      var qrBoxSize = 144;
+      var qrX = 44;
+      var qrY = H - 168;
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundedRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize, 12);
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#9E0B68';
+      ctx.stroke();
+
+      ctx.drawImage(qrCanvas, qrX + 5, qrY + 5, qrBoxSize - 10, qrBoxSize - 10);
+
+    } else {
+      ctx.fillStyle = '#0F172A';
+      ctx.textAlign = 'center';
+      ctx.font = '900 25px "Arial Black", Arial, sans-serif';
+      ctx.fillText(nameStr, W / 2, 654, W - 70);
+
+      ctx.fillStyle = '#9E0B68';
+      ctx.font = '800 20px Arial, sans-serif';
+      ctx.fillText(levelDesigStr || 'STAFF MEMBER', W / 2, 692, W - 80);
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '800 17px Arial, sans-serif';
+      ctx.fillText('STAFF ID: ' + getStaffBarcodeId(idStr), W / 2, 714, W - 60);
+
+      var staffQrCanvas = createQrCanvas(getStaffBarcodeId(idStr), 160);
+      var staffQrBoxSize = 170;
+      var staffQrX = (W - staffQrBoxSize) / 2;
+      var staffQrY = 724;
+      ctx.fillStyle = '#FFFFFF';
+      drawRoundedRect(ctx, staffQrX, staffQrY, staffQrBoxSize, staffQrBoxSize, 10);
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#0088CE';
+      ctx.stroke();
+      ctx.drawImage(staffQrCanvas, staffQrX + 5, staffQrY + 5, staffQrBoxSize - 10, staffQrBoxSize - 10);
+
+      var staffExpiry = formatCardDate(getStaffExpiryDate(record));
+      ctx.fillStyle = '#9E0B68';
+      ctx.font = 'bold 16px Arial, sans-serif';
+      ctx.fillText('EXPIRY: ' + staffExpiry, W / 2, 930, W - 80);
+    }
+  }
+
+  async function drawCardBackToCanvas(canvas, record) {
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width;
+    var H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    if (loadedCardBackTemplate) {
+      ctx.drawImage(loadedCardBackTemplate, 0, 0, W, H);
+      return;
+    }
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#F1F5F9';
+    ctx.fillRect(18, 18, W - 36, H - 36);
+    ctx.fillStyle = '#0088CE';
+    drawRoundedRect(ctx, 18, 18, W - 36, 132, 28);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.textAlign = 'center';
+    ctx.font = '900 30px Arial, sans-serif';
+    ctx.fillText('INSTITUTION ID CARD', W / 2, 98);
+    ctx.fillStyle = '#0F172A';
+    ctx.font = 'bold 24px Arial, sans-serif';
+    var backCopy = [
+      'This card is the official identification of',
+      'YOUR INSTITUTION and remains its property.',
+      'It must be carried on campus and presented',
+      'when requested by an authorized official.',
+      'This card is strictly non-transferable.',
+      'Return it to the institution upon exit or',
+      'graduation. If found, return it to the',
+      'institution office.'
+    ];
+    backCopy.forEach(function(line, index) { ctx.fillText(line, W / 2, 235 + index * 58, W - 70); });
+    ctx.strokeStyle = '#94A3B8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(130, H - 150);
+    ctx.lineTo(W - 130, H - 150);
+    ctx.stroke();
+    ctx.font = 'bold 22px Arial, sans-serif';
+    ctx.fillText('AUTHORIZED SIGNATURE', W / 2, H - 105);
+  }
+
+  function getCurrentFormRecord() {
+    return {
+      type: currentRole,
+      fullName: document.getElementById('fullName').value.trim() || 'FULL NAME',
+      idNumber: document.getElementById('idNumber').value.trim() || 'ID NUMBER',
+      levelOrDesignation: document.getElementById('levelOrDesignation').value.trim() || (currentRole === 'student' ? 'LEVEL OF ENTRY' : 'STAFF MEMBER'),
+      department: document.getElementById('department').value.trim() || 'GENERAL NURSING',
+      accommodationType: document.getElementById('accommodationType').value.trim(),
+      validUntil: document.getElementById('validUntil').value.trim(),
+      issueDate: document.getElementById('issueDate').value || localDateString(new Date()),
+      photo: currentPhotoDataUrl,
+      cardStatus: document.getElementById('cardStatus').value || 'active'
+    };
+  }
+
+  async function renderLivePreview() {
+    var rec = getCurrentFormRecord();
+    var canvas = document.getElementById('idCardCanvas');
+    if (activeCardSide === 'back') await drawCardBackToCanvas(canvas, rec);
+    else await drawCardToCanvas(canvas, rec);
+
+    var meta = document.getElementById('codeMetaDisplay');
+    var badge = document.getElementById('previewBadge');
+    var frontButton = document.getElementById('btnCardFront');
+    var backButton = document.getElementById('btnCardBack');
+    var downloadButton = document.getElementById('btnDownloadCard');
+    var printButton = document.getElementById('btnPrintCard');
+    badge.textContent = rec.type.toUpperCase() + (activeCardSide === 'back' ? ' • BACK' : ' • QR CODE');
+    frontButton.className = activeCardSide === 'front' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    backButton.className = activeCardSide === 'back' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    downloadButton.textContent = 'Download ' + (activeCardSide === 'back' ? 'Back' : 'Front') + ' (PNG)';
+    printButton.textContent = 'Print ' + (activeCardSide === 'back' ? 'Back' : 'Front');
+    if (activeCardSide === 'back') {
+      meta.textContent = 'Back side: non-transferable notice · return to college';
+    } else if (rec.type === 'student') {
+      meta.textContent = 'Student QR includes: name · matric · accommodation · expiry';
+    } else {
+      meta.textContent = 'Staff QR code: ' + getStaffBarcodeId(rec.idNumber);
+    }
+  }
+
+  function setCardSide(side) {
+    activeCardSide = side === 'back' ? 'back' : 'front';
+    renderLivePreview();
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    var rec = getCurrentFormRecord();
+    var editingIdx = editingRecordId ? appState.records.findIndex(function(r) { return r.id === editingRecordId; }) : -1;
+    var duplicateIdx = appState.records.findIndex(function(r) {
+      return r.type === rec.type && String(r.idNumber || '').toLowerCase() === rec.idNumber.toLowerCase();
+    });
+    if (duplicateIdx !== -1 && duplicateIdx !== editingIdx) {
+      showToast('That ID number is already assigned to another record.');
+      return;
+    }
+
+    var message;
+    if (editingIdx !== -1) {
+      var existing = appState.records[editingIdx];
+      rec.id = existing.id;
+      rec.createdAt = existing.createdAt || new Date().toISOString();
+      rec.photoFileName = existing.photoFileName || '';
+      appState.records[editingIdx] = rec;
+      message = 'Saved changes for ' + rec.fullName + '.';
+    } else {
+      rec.id = (rec.type === 'student' ? 'STU-' : 'STF-') + Date.now();
+      rec.createdAt = new Date().toISOString();
+      if (duplicateIdx !== -1) {
+        rec.id = appState.records[duplicateIdx].id;
+        rec.createdAt = appState.records[duplicateIdx].createdAt || rec.createdAt;
+        appState.records[duplicateIdx] = rec;
+        message = 'Updated ' + rec.fullName + '.';
+      } else {
+        appState.records.unshift(rec);
+        message = 'Registered ' + rec.fullName + ' and generated the ID card.';
+      }
+    }
+
+    var saved = await persistDB();
+    if (!saved) return;
+    editingRecordId = null;
+    updateRegistrationMode();
+    renderDirectory();
+    await renderLivePreview();
+    showToast(message);
+  }
+
+  function updateRegistrationMode() {
+    document.getElementById('btnSubmitReg').textContent = editingRecordId ? 'Save ID Card Changes' : 'Complete Registration & Generate ID Card';
+    document.getElementById('btnCancelEdit').style.display = editingRecordId ? 'inline-flex' : 'none';
+  }
+
+  function cancelEditRecord() {
+    resetForm();
+    showToast('Edit cancelled.');
+  }
+
+  function resetForm() {
+    editingRecordId = null;
+    activeCardSide = 'front';
+    updateRegistrationMode();
+    document.getElementById('regForm').reset();
+    currentPhotoDataUrl = '';
+    document.getElementById('photoInput').value = '';
+    document.getElementById('issueDate').value = localDateString(new Date());
+    setRole('student');
+    renderLivePreview();
+  }
+
+  async function importBulkText() {
+    var raw = document.getElementById('bulkPasteBox').value.trim();
+    if (!raw) {
+      showToast('Paste rows from Google Sheets/Forms first.');
+      return;
+    }
+    var pastedRows = raw.indexOf('\t') !== -1
+      ? raw.split(/\r?\n/).filter(function(line) { return line.trim(); }).map(function(line) { return line.split('\t').map(function(cell) { return cell.trim(); }); })
+      : parseCsvRows(raw);
+    var hasHeader = (pastedRows[0] || []).some(function(cell) { return /full.?name|matric|staff.?id/i.test(cell); });
+    var rows = hasHeader ? pastedRows : [['Role', 'Full Name', 'Matric/Staff ID', 'Level / Designation', 'Department', 'Expected Graduation Date', 'Accommodation Type']].concat(pastedRows);
+    var imported = buildImportPlan(rows, {}, 'auto');
+    if (!imported.added && !imported.updated) { showToast('No valid rows found. Check the pasted columns.'); return; }
+    if (!confirmImportPlan(imported, 'Pasted rows')) return;
+    appState.records = imported.records;
+    if (!await persistDB()) return;
+    renderDirectory();
+    document.getElementById('bulkPasteBox').value = '';
+    showToast('Imported ' + imported.added + ' new and ' + imported.updated + ' updated records; skipped ' + imported.skipped + '.');
+  }
+
+  async function importCsvFile(e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = async function(ev) {
+      try {
+        var imported = importResponseSheetCsv(ev.target.result);
+        if (!imported.added && !imported.updated) throw new Error('No records found. Check that the CSV has Full Name and Matric Number or Staff ID columns.');
+        if (!confirmImportPlan(imported, 'CSV')) {
+          var cancelledStatus = document.getElementById('passportMatchStatus');
+          if (cancelledStatus) { cancelledStatus.textContent = 'Import cancelled. No CSV records were changed.'; cancelledStatus.className = 'sync-status'; }
+          e.target.value = '';
+          return;
+        }
+        appState.records = imported.records;
+        if (!await persistDB()) throw new Error('Imported CSV changes were not saved. Refresh and try again.');
+        renderDirectory();
+        var status = document.getElementById('passportMatchStatus');
+        if (status) { status.textContent = 'CSV imported: ' + imported.added + ' new, ' + imported.updated + ' updated, ' + imported.skipped + ' skipped. Now choose the passport images downloaded from Drive.'; status.className = 'sync-status'; }
+        showToast('Imported ' + imported.added + ' new, ' + imported.updated + ' updated, and skipped ' + imported.skipped + ' rows.');
+      } catch (error) {
+        var status = document.getElementById('passportMatchStatus');
+        if (status) { status.textContent = error.message; status.className = 'sync-status error'; }
+        showToast(error.message || 'Could not import this CSV.');
+      }
+      e.target.value = '';
+    };
+    reader.readAsText(file);
+  }
+
+  function renderDirectory() {
+    var q = (document.getElementById('searchInput').value || '').toLowerCase();
+    var filter = document.getElementById('filterRole').value;
+    var statusFilter = document.getElementById('filterCardStatus').value;
+    var tbody = document.getElementById('directoryBody');
+    var signature = q + '|' + filter + '|' + statusFilter;
+    if (signature !== directoryFilterSignature) { directoryFilterSignature = signature; directoryPage = 0; }
+
+    var filtered = appState.records.filter(function(r) {
+      var matchRole = filter === 'all' || r.type === filter;
+      var matchStatus = statusFilter === 'all' || getRecordStatus(r) === statusFilter;
+      var matchQuery = !q ||
+        r.fullName.toLowerCase().indexOf(q) !== -1 ||
+        r.idNumber.toLowerCase().indexOf(q) !== -1 ||
+        (r.department || '').toLowerCase().indexOf(q) !== -1 ||
+        getRecordStatus(r).indexOf(q) !== -1;
+      return matchRole && matchStatus && matchQuery;
+    });
+
+    document.getElementById('recordCount').textContent = appState.records.length;
+    var pageCount = Math.max(1, Math.ceil(filtered.length / directoryPageSize));
+    directoryPage = Math.min(directoryPage, pageCount - 1);
+    var pageRecords = filtered.slice(directoryPage * directoryPageSize, (directoryPage + 1) * directoryPageSize);
+    tbody.innerHTML = pageRecords.map(function(r) {
+      return '<tr>' +
+        '<td><input type="checkbox" data-action="select" data-record-id="' + escapeHtml(r.id) + '" ' + (selectedRecordIds.has(r.id) ? 'checked' : '') + ' aria-label="Select ' + escapeHtml(r.fullName) + '" /></td>' +
+        '<td><span class="badge ' + (r.type === 'student' ? 'badge-student' : 'badge-staff') + '">' + r.type + '</span></td>' +
+        '<td><strong>' + escapeHtml(r.fullName) + '</strong></td>' +
+        '<td>' + escapeHtml(r.idNumber) + '</td>' +
+        '<td>' + escapeHtml(r.levelOrDesignation) + (r.type === 'student' ? ' • ' + escapeHtml(r.department || '') : '') + '</td>' +
+        '<td>' + escapeHtml(getRecordStatus(r).toUpperCase()) + '</td>' +
+        '<td>QR Code</td>' +
+        '<td style="display:flex; gap:5px;">' +
+          '<button type="button" class="btn btn-primary btn-sm" data-action="preview" data-record-id="' + escapeHtml(r.id) + '">' + (currentUser && currentUser.role === 'viewer' ? 'Preview / Print' : 'Edit / Preview') + '</button>' +
+          (currentUser && currentUser.role === 'viewer' ? '' : '<button type="button" class="btn btn-danger btn-sm" data-action="delete" data-record-id="' + escapeHtml(r.id) + '">Del</button>') +
+        '</td>' +
+      '</tr>';
+    }).join('');
+
+    tbody.querySelectorAll('[data-action]').forEach(function(button) {
+      button.addEventListener('click', function() {
+        var id = button.getAttribute('data-record-id');
+        if (button.getAttribute('data-action') === 'select') {
+          if (button.checked) selectedRecordIds.add(id); else selectedRecordIds.delete(id);
+          return;
+        }
+        if (button.getAttribute('data-action') === 'preview') loadRecordToPreview(id);
+        if (button.getAttribute('data-action') === 'delete') deleteRecord(id);
+      });
+    });
+    var visibleSelected = pageRecords.length > 0 && pageRecords.every(function(record) { return selectedRecordIds.has(record.id); });
+    document.getElementById('selectVisibleRecords').checked = visibleSelected;
+    document.getElementById('directoryPageInfo').textContent = (filtered.length ? (directoryPage * directoryPageSize + 1) + '–' + Math.min((directoryPage + 1) * directoryPageSize, filtered.length) + ' of ' + filtered.length : 'No matching records') + ' · ' + selectedRecordIds.size + ' selected';
+    document.getElementById('directoryPrev').disabled = directoryPage === 0;
+    document.getElementById('directoryNext').disabled = directoryPage >= pageCount - 1;
+  }
+
+  function selectVisibleRecords(checked) {
+    var ids = Array.from(document.querySelectorAll('#directoryBody input[data-action="select"]')).map(function(input) { return input.getAttribute('data-record-id'); });
+    if (checked && selectedRecordIds.size + ids.filter(function(id) { return !selectedRecordIds.has(id); }).length > 500) {
+      showToast('Select up to 500 records for bulk actions. Print in batches of 30.');
+      document.getElementById('selectVisibleRecords').checked = false;
+      return;
+    }
+    ids.forEach(function(id) { if (checked) selectedRecordIds.add(id); else selectedRecordIds.delete(id); });
+    renderDirectory();
+  }
+
+  function changeDirectoryPage(delta) {
+    directoryPage += delta;
+    renderDirectory();
+  }
+
+  function clearRecordSelection() {
+    selectedRecordIds.clear();
+    renderDirectory();
+  }
+
+  async function bulkUpdateCardStatus() {
+    if (!currentUser || !['admin', 'registrar'].includes(currentUser.role)) return showToast('Your account cannot change card status.');
+    var selected = appState.records.filter(function(record) { return selectedRecordIds.has(record.id); });
+    if (!selected.length) return showToast('Select records first.');
+    var status = document.getElementById('bulkStatusValue').value;
+    if (!window.confirm('Set ' + selected.length + ' selected card(s) to ' + status.toUpperCase() + '?')) return;
+    var before = cloneJson(appState.records);
+    selected.forEach(function(record) { record.cardStatus = status; });
+    if (!await persistDB()) { appState.records = before; renderDirectory(); return; }
+    renderDirectory();
+    showToast('Updated status for ' + selected.length + ' records.');
+  }
+
+  function exportRecordsCsv() {
+    var csvCell = function(value) { return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"'; };
+    var headers = ['Type', 'Full Name', 'ID Number', 'Level / Designation', 'Department', 'Accommodation Type', 'Expected Graduation Date', 'Production Date', 'Card Status', 'Passport Photo Filename'];
+    var rows = appState.records.map(function(record) {
+      return [record.type, record.fullName, record.idNumber, record.levelOrDesignation, record.department, record.accommodationType, record.validUntil, record.issueDate, getRecordStatus(record), record.photoFileName].map(csvCell).join(',');
+    });
+    var blob = new Blob(['\uFEFF' + [headers.map(csvCell).join(',')].concat(rows).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'NCN_ID_Records_' + localDateString(new Date()) + '.csv';
+    link.click();
+    setTimeout(function() { URL.revokeObjectURL(link.href); }, 1000);
+  }
+
+  function getRecordStatus(record) {
+    var status = String(record.cardStatus || 'active').toLowerCase();
+    if (status !== 'active') return status;
+    var expiry;
+    if (record.type === 'staff') expiry = getStaffExpiryDate(record);
+    else {
+      var year = (String(record.validUntil || '').match(/\b(?:19|20|21)\d{2}\b/) || [])[0];
+      expiry = year ? year + '-12-31' : '';
+    }
+    return expiry && expiry < localDateString(new Date()) ? 'expired' : 'active';
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function(char) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char];
+    });
+  }
+
+  async function loadRecordToPreview(id) {
+    var rec = appState.records.find(function(r) { return r.id === id; });
+    if (!rec) return;
+    var registerButton = document.querySelector('.nav-btn[onclick*="tab-register"]');
+    switchTab('tab-register', registerButton);
+    var isViewer = currentUser && currentUser.role === 'viewer';
+    editingRecordId = isViewer ? null : rec.id;
+    updateRegistrationMode();
+    document.getElementById('regForm').style.display = isViewer ? 'none' : '';
+    document.querySelector('.role-switch').style.display = isViewer ? 'none' : '';
+    setRole(rec.type);
+    document.getElementById('fullName').value = rec.fullName;
+    document.getElementById('idNumber').value = rec.idNumber;
+    document.getElementById('levelOrDesignation').value = rec.levelOrDesignation;
+    document.getElementById('department').value = rec.department || '';
+    document.getElementById('validUntil').value = rec.validUntil || '';
+    document.getElementById('cardStatus').value = rec.cardStatus || 'active';
+    document.getElementById('accommodationType').value = rec.accommodationType || '';
+    document.getElementById('issueDate').value = rec.issueDate || (rec.createdAt ? String(rec.createdAt).slice(0, 10) : localDateString(new Date()));
+    currentPhotoDataUrl = '';
+    if (rec.hasPhoto) {
+      try { currentPhotoDataUrl = await fetchRecordPhoto(rec.id); }
+      catch (_) { showToast('The passport photo could not be loaded. Check the server connection and try again.'); }
+    }
+    await renderLivePreview();
+    showToast((isViewer ? 'Previewing ' : 'Loaded ') + rec.fullName + ' into Live Preview');
+  }
+
+  async function fetchRecordPhoto(id) {
+    if (recordPhotoCache.has(id)) return recordPhotoCache.get(id);
+    var response = await apiFetch('/api/records/' + encodeURIComponent(id) + '/photo', { cache: 'no-store' });
+    var body = await response.json().catch(function() { return {}; });
+    if (!response.ok || !body.photo) throw new Error(body.error || 'Photo unavailable.');
+    recordPhotoCache.set(id, body.photo);
+    while (recordPhotoCache.size > 20) recordPhotoCache.delete(recordPhotoCache.keys().next().value);
+    return body.photo;
+  }
+
+  async function deleteRecord(id) {
+    if (!currentUser || !['admin', 'registrar'].includes(currentUser.role)) return showToast('Your account is read-only.');
+    var previousRecords = appState.records;
+    appState.records = appState.records.filter(function(r) { return r.id !== id; });
+    if (!await persistDB()) { appState.records = previousRecords; renderDirectory(); return; }
+    renderDirectory();
+    showToast('Record deleted.');
+  }
+
+  function downloadCurrentCardPNG() {
+    var canvas = document.getElementById('idCardCanvas');
+    var rec = getCurrentFormRecord();
+    var safeName = rec.idNumber.replace(/[^a-zA-Z0-9]/g, '_');
+    var link = document.createElement('a');
+    link.download = 'NCN_' + rec.type.toUpperCase() + '_' + activeCardSide.toUpperCase() + '_ID_' + safeName + '.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  }
+
+  function printSingleCard() {
+    var dataUrl = document.getElementById('idCardCanvas').toDataURL('image/png');
+    var win = window.open('', '_blank');
+    win.document.write(
+      '<html><head><title>Print ID Card - ' + activeCardSide + '</title>' +
+      '<style>body{margin:0;display:flex;justify-content:center;align-items:center;height:100vh;} img{width:54mm;height:85.6mm;border:1px solid #ccc;}</style>' +
+      '</head><body><img src="' + dataUrl + '" onload="window.print();window.close();"/></body></html>'
+    );
+    win.document.close();
+  }
+
+  async function printBothCardSides() {
+    var rec = getCurrentFormRecord();
+    var cardCanvas = document.createElement('canvas');
+    cardCanvas.width = 638;
+    cardCanvas.height = 1012;
+    await drawCardToCanvas(cardCanvas, rec);
+    var frontImage = cardCanvas.toDataURL('image/png');
+    await drawCardBackToCanvas(cardCanvas, rec);
+    var backImage = cardCanvas.toDataURL('image/png');
+    var win = window.open('', '_blank');
+    win.document.write(
+      '<html><head><title>Print Front and Back - ID Card</title>' +
+      '<style>@page{size:54mm 85.6mm;margin:0}body{margin:0}.page{width:54mm;height:85.6mm;display:flex;align-items:center;justify-content:center;page-break-after:always;break-after:page}.page:last-child{page-break-after:auto;break-after:auto}img{display:block;width:54mm;height:85.6mm}</style>' +
+      '</head><body><div class="page"><img src="' + frontImage + '" /></div><div class="page"><img src="' + backImage + '" /></div><script>window.onload=function(){setTimeout(function(){window.print();},250);};<\/script></body></html>'
+    );
+    win.document.close();
+  }
+
+  async function printBatchSheet() {
+    var batchRecords = appState.records.filter(function(record) { return selectedRecordIds.has(record.id); });
+    if (!batchRecords.length) {
+      showToast('Select the cards you want to print first.');
+      return;
+    }
+    if (batchRecords.length > 30) { showToast('Print up to 30 selected cards per batch.'); return; }
+    var win = window.open('', '_blank');
+    if (!win) { showToast('Allow pop-ups for this app to open the print sheet.'); return; }
+    showToast('Generating A4 print sheet...');
+    var offCanvas = document.createElement('canvas');
+    offCanvas.width = 638;
+    offCanvas.height = 1012;
+
+    var images = [];
+    for (var i = 0; i < batchRecords.length; i++) {
+      var printRecord = Object.assign({}, batchRecords[i]);
+      if (printRecord.hasPhoto) printRecord.photo = await fetchRecordPhoto(printRecord.id);
+      await drawCardToCanvas(offCanvas, printRecord);
+      images.push(offCanvas.toDataURL('image/png'));
+    }
+
+    win.document.write(
+      '<html><head><title>Batch ID Cards - Nana College</title>' +
+      '<style>@page { size: A4; margin: 10mm; } body { font-family: Arial, sans-serif; margin: 0; } .grid { display: grid; grid-template-columns: repeat(3, 54mm); gap: 8mm; justify-content: center; } .grid img { width: 54mm; height: 85.6mm; border: 0.5pt solid #94A3B8; border-radius: 3mm; page-break-inside: avoid; }</style></head>' +
+      '<body><div class="grid">' +
+      images.map(function(src) { return '<img src="' + src + '" />'; }).join('') +
+      '</div><script>window.onload = function() { setTimeout(function() { window.print(); }, 300); };<\/script></body></html>'
+    );
+    win.document.close();
+  }
+
+  if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', bootstrapAuth);
+  else bootstrapAuth();
+</script>
+</body>
+</html>
