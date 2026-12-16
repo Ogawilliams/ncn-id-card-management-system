@@ -1,0 +1,11 @@
+{
+  "name": "ncn-id-card-system",
+  "version": "2.3.0",
+  "description": "Role-based school-network ID card management system for Nana College of Nursing and Health Sciences",
+  "main": "server.js",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {}
+}

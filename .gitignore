@@ -1,0 +1,26 @@
+node_modules/
+
+# Student/staff records, passport photos, and database backups
+ncn_database.json
+ncn_id_cards.sqlite
+ncn_id_cards.sqlite-shm
+ncn_id_cards.sqlite-wal
+backups/
+
+# Nana College back artwork contains a registrar's signature; use the neutral code fallback publicly
+/public/ncn-card-back.png
+
+# Local secrets and certificate files
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# Generated archives and temporary files
+*.zip
+*.tmp
